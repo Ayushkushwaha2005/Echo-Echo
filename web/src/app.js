@@ -22,6 +22,7 @@ import { followChanges } from '../../packages/data/live.js';
 import { esc, VegMark, StatusPill, I as KIT, toggleTheme, restoreTheme } from '../../packages/ui/kit.js';
 import { campusOption } from '../../packages/ui/campus-option.js';
 import { logo, mark, lockup } from '../../brand/logo.js';
+import { dishPhoto } from '../../packages/media/photos.js';
 import { onImageError, dishImage as dishImageFor, DishTile as DishTileFor, CafPhoto, hasCafPhoto } from '../../packages/ui/photo-tiles.js';
 import { mapPointChosen, mapPointAnswered, gpsPointPlaced, spotFromPick, destinationChosen, pickerCta } from '../../packages/ui/picker-state.js';
 import { deniedHelp } from '../../packages/data/geofix.js';
@@ -394,17 +395,23 @@ const LocLine = () => `
     ${I.pin}<span>${S.destination ? esc(S.destination.name) : 'Choose your delivery spot'}</span>${I.chev}</button>`;
 
 const CafCard = (c) => `
-  <button class="cafcard ${c.open || c.checking ? '' : 'closed'}${hasCafPhoto(c) ? ' has-photo' : ''}" data-act="menu" data-caf="${c.id}">
-    ${hasCafPhoto(c) ? CafPhoto(c) : ''}
-    <div class="cafcard-top">
-      ${hasCafPhoto(c) ? '' : `<div class="cafmark" style="background:${c.markBg}" aria-hidden="true">${esc(c.mark)}</div>`}
-      <div class="grow">
-        <div class="t-h2">${esc(c.name)}</div>
-        <div class="caf-status ${c.open ? 'is-open' : ''}">${esc(c.statusDetail)}</div>
-      </div>
-      ${c.checking ? '<span class="status status-checking"><i class="dot"></i>Checking</span>' : StatusPill(c.open)}
+  <button class="cafcard ee-cafcard ${c.open || c.checking ? '' : 'closed'}${hasCafPhoto(c) ? ' has-photo' : ''}" data-act="menu" data-caf="${c.id}">
+    <div class="ee-cafcard-media">
+      ${hasCafPhoto(c) ? CafPhoto(c, { slot: 16 / 10, sizes: [100, 50, 50] })
+        : `<div class="ee-cafcard-mark" style="background:${c.heroBg}"><div class="cafmark" style="background:${c.markBg}" aria-hidden="true">${esc(c.mark)}</div></div>`}
     </div>
-    ${CafFacts(c, 'cafcard-meta')}
+    <div class="ee-cafcard-body">
+      <div class="ee-kicker">${esc(c.kind || 'Campus outlet')}</div>
+      <div class="cafcard-top">
+        <div class="grow">
+          <div class="t-h2 ee-cafname">${esc(c.name)}</div>
+          <div class="caf-status ${c.open ? 'is-open' : ''}">${esc(c.statusDetail)}</div>
+        </div>
+        ${c.checking ? '<span class="status status-checking"><i class="dot"></i>Checking</span>' : StatusPill(c.open)}
+      </div>
+      ${CafFacts(c, 'cafcard-meta')}
+      <span class="ee-seemenu" aria-hidden="true">See menu →</span>
+    </div>
   </button>`;
 
 /* A café's hours, prep time and rating, the same on its card and on its
@@ -495,6 +502,48 @@ const BottomNav = () => {
   </nav>`;
 };
 
+/* ===================== redesign pieces (display only) ===================
+   The approved Chai & Clay / Night Canteen layouts. Everything they show is
+   the same live data the screens already read; the plates are the stock dish
+   photos the menus already use. */
+const plateSrc = (name) => dishPhoto(name)?.src || '';
+
+/* Featured dishes from the published settings, as picture cards. A dish is
+   shown only when its café is listed for this campus (as FeaturedBlock). */
+function PicksBlock(cafs, heading, head = true) {
+  const here = new Set(cafs.map((c) => c.id));
+  const dishes = (SITE.featuredItems || []).filter((d) => here.has(d.vendorId));
+  if (!dishes.length) return '';
+  return `<section class="ee-picks">
+    ${head ? `<div class="ee-sechead"><h2 class="ee-h2">${esc(heading || site().featured.heading)}</h2>
+      <button class="ee-link" data-act="go" data-route="cafes">All cafés →</button></div>` : ''}
+    <div class="ee-picks-row">${dishes.map((d) => {
+      const src = d.photoAsset ? assetUrl(d.photoAsset) : plateSrc(d.name);
+      return `<button class="ee-pick featured-dish" data-act="menu" data-caf="${esc(d.vendorId)}">
+        <span class="ee-pick-text">
+          <span class="ee-pick-name">${d.veg == null ? '' : VegMark(d.veg)}<span>${esc(d.name)}</span></span>
+          <span class="ee-pick-caf">${esc(d.vendorName)}${d.available ? '' : ' · Not available right now'}</span>
+          <span class="ee-pick-price money">${money(d.pricePaise)}</span>
+        </span>
+        ${src ? `<img class="ee-pick-img" src="${esc(src)}" alt="" loading="lazy" decoding="async" data-fallback="hide">` : ''}
+      </button>`; }).join('')}</div>
+  </section>`;
+}
+
+const DeliverBand = () => `<button class="ee-band" data-act="go" data-route="deliver">
+    <span class="ee-band-h">Walking past the café anyway?</span>
+    <span class="ee-band-p">Verified students earn by delivering campus orders between classes.</span>
+    <span class="ee-band-cta">Deliver with ${BRAND} →</span>
+  </button>`;
+
+/* The food collage beside the sign-in forms. */
+const AuthArt = () => `<div class="ee-auth-art" aria-hidden="true">
+    ${plateSrc('Kulhad Tea') ? `<img class="ee-auth-a" src="${esc(plateSrc('Kulhad Tea'))}" alt="" decoding="async" data-fallback="hide">` : ''}
+    ${plateSrc('Cold Coffee') ? `<img class="ee-auth-b" src="${esc(plateSrc('Cold Coffee'))}" alt="" decoding="async" loading="lazy" data-fallback="hide">` : ''}
+    ${plateSrc('Cheese Fries') ? `<img class="ee-auth-c" src="${esc(plateSrc('Cheese Fries'))}" alt="" decoding="async" loading="lazy" data-fallback="hide">` : ''}
+    <span class="ee-auth-tag">good food · better vibes</span>
+  </div>`;
+
 /* ===================== STUDENT: welcome + sign-in ======================= */
 function ScrWelcome() {
   const vs = needVendors();
@@ -507,38 +556,31 @@ function ScrWelcome() {
      "Browse cafés first" and the Cafés tab. The complete logo is in the header
      directly above, so the hero does not repeat it. The words, the image and
      the two buttons are the published website settings (Campus Control). */
-  return `<div class="screen no-nav welcome">
-    <div class="welcome-fold">
-    <div class="poster${img ? ' has-hero-img' : ''}" style="border-radius:0;display:flex;flex-direction:column;justify-content:flex-end;padding:var(--s-7) var(--s-5) var(--s-6)">
-      ${img ? `<img class="hero-img" src="${esc(img)}" alt="" decoding="async" data-fallback="hide">` : ''}
-      <div class="stack g5 enter">
-        ${h.eyebrow ? `<span class="t-label" style="color:var(--text-2)">${esc(h.eyebrow)}</span>` : ''}
-        <h1 class="t-hero">${esc(h.heading)}${h.headingAccent ? ` <span style="color:var(--accent-text)">${esc(h.headingAccent)}</span>` : ''}.</h1>
-        ${h.body ? `<p class="t-body" style="color:var(--text-2);max-width:38ch">${esc(h.body)}</p>` : ''}
-        <div class="row g2" style="flex-wrap:wrap">
-          <span class="badge badge-ink">UPES Bidholi only</span>
-          ${open === null ? '' : `<span class="badge badge-rose">${open} café${open === 1 ? '' : 's'} open now</span>`}
+  const plate = img || plateSrc('Kulhad Tea');
+  const side = plateSrc('Cold Coffee');
+  const cafs = vs?.ok && !vs.v.checking ? vs.v.vendors : [];
+  return `<div class="screen no-nav welcome ee-welcome">
+    <section class="ee-hero welcome-fold">
+      <div class="ee-hero-copy enter">
+        ${h.eyebrow ? `<span class="ee-eyebrow">${esc(h.eyebrow)}</span>` : ''}
+        <h1 class="t-hero ee-display">${esc(h.heading)}${h.headingAccent ? ` <span class="ee-accent">${esc(h.headingAccent)}</span>` : ''}.</h1>
+        ${h.body ? `<p class="ee-lede">${esc(h.body)}</p>` : ''}
+        <div class="ee-cta welcome-cta">
+          ${SiteLink(h.primaryLink, h.primaryLabel, 'btn btn-primary btn-lg ee-pill')}
+          ${f.browseFirst && h.secondaryLabel ? SiteLink(h.secondaryLink, h.secondaryLabel, 'btn btn-ghost btn-lg ee-pill ee-pill-line') : ''}
         </div>
+        <div class="ee-facts"><span>UPES Bidholi only</span>${open === null ? '' : `<span>${open} café${open === 1 ? '' : 's'} open now</span>`}</div>
+        <p class="t-xs faint">Only students with a verified university email can order here.</p>
       </div>
-    </div>
-    <div class="pad stack g3 welcome-cta" style="padding-block:var(--s-5) var(--s-6);background:var(--bg)">
-      <div class="stack g1 only-lg" style="margin-bottom:var(--s-2)">
-        <div class="t-h1">Ready to order?</div>
-        <p class="t-sm muted">Sign in with your university email, or have a look at the menus first.</p>
+      <div class="ee-hero-art" aria-hidden="true">
+        ${plate ? `<img class="ee-plate" src="${esc(plate)}" alt="" decoding="async" fetchpriority="high" data-fallback="hide">` : ''}
+        ${side ? `<img class="ee-plate-sm" src="${esc(side)}" alt="" decoding="async" loading="lazy" data-fallback="hide">` : ''}
       </div>
-      ${SiteLink(h.primaryLink, h.primaryLabel, 'btn btn-primary btn-lg btn-block')}
-      ${f.browseFirst && h.secondaryLabel ? SiteLink(h.secondaryLink, h.secondaryLabel, 'btn btn-ghost btn-block') : ''}
-      <p class="t-xs faint center">Only students with a verified university email can order here.</p>
+    </section>
+    <div class="pad ee-after">
+      ${PicksBlock(cafs)}
+      ${f.deliverPromo ? DeliverBand() : ''}
     </div>
-    </div>
-    ${f.deliverPromo ? `<div class="pad welcome-info" style="padding-bottom:var(--s-7)">
-      <button class="tile partner-tile" data-act="go" data-route="deliver">
-        ${Ico(I.bike, 20)}
-        <span class="stack g1 grow"><span class="t-h3">Deliver with ${BRAND}</span>
-          <span class="t-xs muted">Verified students can earn by delivering campus orders between classes. See how joining works.</span></span>
-        ${I.chev}
-      </button>
-    </div>` : ''}
   </div>`;
 }
 
@@ -555,8 +597,9 @@ function ScrSignin() {
       <span class="role-body">${body}</span>
       <span class="role-cta">${cta}<span class="role-arrow" aria-hidden="true">→</span></span>
     </${attrs.href ? 'a' : 'button'}>`;
-  return `<div class="screen no-nav role-screen">
-    <div class="role-wrap">
+  return `<div class="screen no-nav role-screen ee-auth">
+    ${AuthArt()}
+    <div class="role-wrap ee-auth-form">
       <div class="role-head">
         <h1 class="role-heading">Welcome to ${BRAND}</h1>
         <p class="role-sub">Choose how you want to continue.</p>
@@ -588,36 +631,32 @@ function ScrDeliver() {
     policy && policy.amountPaise === 0 ? 'No security deposit is required right now' : 'Pay the security deposit, if the policy sets one',
     'Campus admin reviews and approves your application',
     'Go online when you are free and accept the deliveries you want'];
-  return `<div class="screen">
-    ${TopBar(`Deliver with ${BRAND}`, { back: 'welcome' })}
-    <div class="pad site-split enter">
-      <div class="stack g4">
-        <div class="poster" style="padding:var(--s-5)">
-          <div class="t-label">Delivery partner programme</div>
-          <h1 class="t-display" style="margin-top:6px">Deliver between classes and get paid</h1>
-          <p class="t-sm" style="color:var(--text-2);margin-top:10px;max-width:46ch">Verified UPES students pick up orders from campus cafés and bring them to other students on campus. You go online when it suits you.</p>
+  return `<div class="screen ee-deliver">
+    <section class="ee-bandhero">
+      <div class="ee-bandhero-in enter">
+        <button class="ee-back" data-act="go" data-route="welcome" aria-label="Back">${I.back}<span>Back</span></button>
+        <div class="ee-kicker">Delivery partner programme · verified UPES students</div>
+        <h1 class="ee-display">Deliver between classes. Get paid.</h1>
+        <p class="ee-lede">Verified UPES students pick up orders from campus cafés and bring them to other students on campus. You go online when it suits you.</p>
+        <div class="ee-cta">
+          <button class="btn btn-lg ee-pill ee-pill-inv" data-act="signInFor" data-route="join">Sign in to apply</button>
         </div>
-        <div class="card" style="overflow:hidden">
-          ${PERKS.map(([icon, t, d]) => `
-            <div class="adminrow">${Ico(icon, 20)}
-              <div class="grow"><div class="t-sm t-strong">${esc(t)}</div>
-              <div class="t-xs muted">${esc(d)}</div></div></div>`).join('')}
-        </div>
-        ${policy ? `<details class="card card-pad">
-          <summary class="t-h3">Read the partner policy: earnings, payouts and deposit</summary>
-          <p class="t-xs" style="color:var(--text-2);white-space:pre-line;margin-top:var(--s-3)">${esc(policy.terms)}</p>
-        </details>` : pol && !pol.ok ? Problem(pol.e) : ''}
+        <p class="t-xs ee-bandhero-note">Applying is not joining: you deliver only once campus admin approves you.</p>
       </div>
-      <aside class="stack g4 first-mobile">
-        <div class="card card-pad stack g3">
-          ${Label('How joining works')}
-          <ol class="stack g2" style="padding-left:1.2em;margin:0">
-            ${steps.map((s) => `<li class="t-sm">${esc(s)}</li>`).join('')}
-          </ol>
-          <button class="btn btn-primary btn-lg btn-block" data-act="signInFor" data-route="join">Sign in to apply</button>
-          <p class="t-xs faint">Applying is not joining: you deliver only once campus admin approves you.</p>
-        </div>
-      </aside>
+    </section>
+    <div class="pad ee-deliver-body">
+      <h2 class="ee-h2">How joining works</h2>
+      <ol class="ee-steps">
+        ${steps.map((s, i) => `<li><span class="ee-step-n">${String(i + 1).padStart(2, '0')}</span><span class="ee-step-t">${esc(s)}</span></li>`).join('')}
+      </ol>
+      <div class="ee-perks">
+        ${PERKS.map(([icon, t, d]) => `
+          <div class="ee-perk">${Ico(icon, 20)}<div class="t-sm t-strong">${esc(t)}</div><div class="t-xs muted">${esc(d)}</div></div>`).join('')}
+      </div>
+      ${policy ? `<details class="card card-pad ee-policy">
+        <summary class="t-h3">Read the partner policy: earnings, payouts and deposit</summary>
+        <p class="t-xs" style="color:var(--text-2);white-space:pre-line;margin-top:var(--s-3)">${esc(policy.terms)}</p>
+      </details>` : pol && !pol.ok ? Problem(pol.e) : ''}
     </div>
   </div>`;
 }
@@ -704,7 +743,9 @@ const studentDomain = () => (S.providers?.student_email?.domains || ['stu.upes.a
 
 function ScrObEmail() {
   const a = S.auth;
-  return `<div class="screen no-nav narrow">
+  return `<div class="screen no-nav ee-auth">
+    ${AuthArt()}
+    <div class="ee-auth-form">
     ${TopBar('', { back: 'ob-campus' })}
     <form class="pad stack g5 enter" data-form="email" style="padding-top:var(--s-3)">
       <div class="stack g2">
@@ -733,6 +774,7 @@ function ScrObEmail() {
         </button>
         <p class="t-xs muted" style="text-align:center">Use your @${esc(studentDomain())} Microsoft account.</p>` : ''}
     </form>
+    </div>
   </div>`;
 }
 
@@ -779,7 +821,9 @@ function microsoftReturn() {
 
 function ScrObEmailCode() {
   const a = S.auth;
-  return `<div class="screen no-nav narrow">
+  return `<div class="screen no-nav ee-auth">
+    ${AuthArt()}
+    <div class="ee-auth-form">
     ${TopBar('', { back: 'ob-email' })}
     <form class="pad stack g5 enter" data-form="emailcode" style="padding-top:var(--s-3)">
       <div class="stack g2">
@@ -792,6 +836,7 @@ function ScrObEmailCode() {
       <button class="btn btn-primary btn-lg btn-block" type="submit">Verify</button>
       <button class="btn btn-ghost btn-block t-sm" type="button" data-act="resendEmail" id="resend-email" ${resendWait() ? 'disabled' : ''}>${resendLabel()}</button>
     </form>
+    </div>
   </div>`;
 }
 
@@ -1065,16 +1110,14 @@ function ScrHome() {
        3 Nov 2026. Self pickup is still chosen where an order is placed (the
        delivery-spot sheet and checkout). The key stays in the published
        settings so older versions still validate; it simply draws nothing. */
-    deliver: () => (campusOpen() && f.deliverPromo && (!S.me?.partner || S.me.partner.status === 'left') ? `<button class="tile row g3" data-act="go" data-route="deliver" style="width:100%;text-align:left">
-        ${Ico(I.bike, 22)}<div class="grow"><div class="t-h3">Deliver with ${BRAND}</div>
-        <div class="t-xs muted">Verified students earn by delivering campus orders between classes</div></div>${I.chev}</button>` : ''),
+    deliver: () => (campusOpen() && f.deliverPromo && (!S.me?.partner || S.me.partner.status === 'left') ? DeliverBand() : ''),
   };
 
   return `<div class="screen">
     <div class="homehead">
       <div class="t-sm muted">${greet}${signedIn() ? `, ${esc(firstName())}` : ''}</div>
       <div class="homehead-row">
-        <h1 class="t-display">${esc(cfg.home.title)}</h1>
+        <h1 class="t-display ee-display ee-display-md">${esc(cfg.home.title)}</h1>
         ${signedIn()
           ? `<button class="avatar avatar-sm hide-lg" data-act="go" data-route="profile" aria-label="Profile">${esc(initials(S.me.user.name))}</button>` : ''}
       </div>
@@ -1105,15 +1148,7 @@ function FeaturedBlock(cafs) {
   return `<div class="stack g3 featured-block">
     ${Label(cfg.heading)}
     ${shown.length ? `<div class="cafgrid">${shown.map(CafCard).join('')}</div>` : ''}
-    ${dishes.length ? `<div class="featured-dishes">${dishes.map((d) => `
-      <button class="tile featured-dish" data-act="menu" data-caf="${esc(d.vendorId)}">
-        ${d.photoAsset ? `<img class="featured-dish-img" src="${esc(assetUrl(d.photoAsset))}" alt="" loading="lazy" decoding="async" data-fallback="hide">` : ''}
-        <span class="stack g1">
-          <span class="row g2">${d.veg == null ? '' : VegMark(d.veg)}<span class="t-sm t-strong">${esc(d.name)}</span></span>
-          <span class="t-xs muted">${esc(d.vendorName)}${d.available ? '' : ' · Not available right now'}</span>
-          <span class="money t-sm">${money(d.pricePaise)}</span>
-        </span>
-      </button>`).join('')}</div>` : ''}
+    ${dishes.length ? PicksBlock(cafs, '', false) : ''}
   </div>`;
 }
 
@@ -1223,12 +1258,15 @@ function ScrCafes() {
     return `<div class="screen">${TopBar('Campus cafés')}<div class="pad stack g4 enter">${ComingSoon(campus)}</div></div>`;
   }
   return `<div class="screen">
-    ${TopBar('Campus cafés', { sub: !vs?.ok ? '' : vs.v.checking ? 'Checking which are open now' : `${open} of ${cafs.length} open now` })}
+    <header class="pad ee-pagehead enter">
+      <div class="ee-kicker">${esc(campus?.name || 'Campus')}${vs?.ok ? ` · ${cafs.length} café${cafs.length === 1 ? '' : 's'}` : ''}</div>
+      <h1 class="ee-display ee-display-md">Campus cafés</h1>
+      <p class="t-sm muted">${S.fulfilment === 'pickup' ? 'You pick up from the counter' : 'Delivered on campus'}${
+        !vs?.ok ? '' : vs.v.checking ? ' · Checking which are open now' : ` · ${open} of ${cafs.length} open now`}</p>
+    </header>
     <div class="pad stack g4 enter">
-      <p class="t-sm muted">${esc(campus?.name || 'Campus')} · ${S.fulfilment === 'pickup' ? 'You pick up from the counter' : 'Delivered on campus'}${
-        vs?.ok ? ` · ${cafs.length} café${cafs.length === 1 ? '' : 's'}` : ''}</p>
       ${!vs ? Loading('Loading cafés') : !vs.ok ? Problem(vs.e)
-        : cafs.length ? `<div class="cafgrid">${cafs.map(CafCard).join('')}</div>`
+        : cafs.length ? `<div class="cafgrid ee-caflist">${cafs.map(CafCard).join('')}</div>`
         : `<div class="empty"><div class="empty-art">${Ico(I.store, 34)}</div><div class="t-h2">No cafés yet.</div>
              <p class="t-sm muted">Outlets appear here as soon as campus admin adds them.</p></div>`}
     </div>
@@ -1245,39 +1283,33 @@ function ScrMenu() {
   const cats = [...new Set(items.map(sectionFor))];
   const count = cartCount();
   const photo = hasCafPhoto(c);
-  return `<div class="screen">
-    <!-- The hero tint follows the theme (it is dark in dark mode), so its
-         text does too. The café's photo sits beside the words, never under
-         them, so the name and status keep full contrast. -->
-    <div class="poster hero-band${photo ? ' has-photo' : ''}" style="border-radius:0;background:${c.heroBg};color:var(--text);padding:var(--s-4) var(--s-4) var(--s-5)">
-      <div class="row g3" style="margin-bottom:var(--s-4)">
-        <button class="backbtn" data-act="go" data-route="cafes" aria-label="Back">${I.back}</button>
-      </div>
-      <div class="cafhero">
-      ${photo ? CafPhoto(c, { slot: 2, sizes: [100, 100, 45], eager: true, cls: 'cafphoto cafhero-photo' }) : ''}
-      <div class="cafhero-text">
-      <div class="row g3">
-        ${photo ? '' : `<div class="cafmark" style="background:${c.markBg}">${esc(c.mark)}</div>`}
-        <div class="grow">
-          <h1 class="t-h1">${esc(c.name)}</h1>
-          <div class="t-xs" style="color:var(--text-2)">${esc(c.kind || 'Campus outlet')}</div>
+  return `<div class="screen ee-menu">
+    <!-- The café's photo sits behind a wash of the page colour, so the name
+         and status keep full contrast in both themes. -->
+    <div class="ee-menuhero${photo ? ' has-photo' : ''}" style="--hero-tint:${c.heroBg}">
+      ${photo ? CafPhoto(c, { slot: 3, sizes: [100, 100, 100], eager: true, cls: 'cafphoto ee-menuhero-bg' }) : ''}
+      <div class="ee-menuhero-in">
+        <div class="ee-menuhero-text">
+          <button class="ee-back" data-act="go" data-route="cafes" aria-label="Back to all cafés">${I.back}<span>All cafés</span></button>
+          <div class="row g3">
+            ${photo ? '' : `<div class="cafmark" style="background:${c.markBg}">${esc(c.mark)}</div>`}
+            <div class="grow">
+              <h1 class="ee-display ee-display-md">${esc(c.name)}</h1>
+              <div class="t-xs" style="color:var(--text-2)">${esc(c.kind || 'Campus outlet')}</div>
+            </div>
+          </div>
+          <div class="cafhero-status">${StatusPill(c.open)}<span>${esc(c.statusDetail)}</span></div>
+          ${CafFacts(c, 'cafhero-facts')}
         </div>
-      </div>
-      <div class="cafhero-status">${StatusPill(c.open)}<span>${esc(c.statusDetail)}</span></div>
-      ${CafFacts(c, 'cafhero-facts')}
-      </div>
+        ${!c.open ? `<div class="campusnote ee-closednote">${Ico(I.clock, 18)}<p class="t-xs">${esc(c.name)}: ${esc(c.statusLine)}. You can look through the menu, but not order.</p></div>` : ''}
       </div>
     </div>
 
-    ${cats.length > 1 ? `<div class="chiprow" style="padding-block:var(--s-4)">
-      ${cats.map((cat, i) => `<button class="chip" data-act="jumpcat" data-cat="${i}" ${i === 0 ? 'aria-pressed="true"' : ''}>${esc(cat)}</button>`).join('')}
-    </div>` : '<div style="height:var(--s-4)"></div>'}
-
-    <div class="pad site-split">
-    <div class="stack g5">
-      ${!c.open ? `<div class="campusnote">${Ico(I.clock, 18)}<p class="t-xs" style="color:var(--text-2)">${esc(c.name)}: ${esc(c.statusLine)}. You can look through the menu, but not order.</p></div>` : ''}
-      ${c.hours?.week ? `<div class="card card-pad stack g1" aria-label="Opening hours">${Label('Hours')}
-        ${c.hours.week.map((d) => `<div class="between t-xs"><span>${esc(d.day)}</span><span class="${d.open ? '' : 'muted'}">${esc(d.open ? d.hours : 'Closed')}</span></div>`).join('')}</div>` : ''}
+    <div class="pad ee-menu-layout">
+    ${cats.length > 1 ? `<nav class="chiprow ee-catrail" aria-label="Menu sections">
+      ${cats.map((cat, i) => `<button class="chip" data-act="jumpcat" data-cat="${i}" ${i === 0 ? 'aria-pressed="true"' : ''}><span>${esc(cat)}</span><span class="ee-catcount">${items.filter((m) => sectionFor(m) === cat).length}</span></button>`).join('')}
+    </nav>` : '<div class="ee-catrail-empty"></div>'}
+    <div class="stack g5 ee-menu-main">
       ${items.length ? cats.map((cat, i) => {
         /* Every section gets the same heading, in both cafés: a real heading
            (h2) a screen reader can jump between, with how many dishes follow. */
@@ -1291,8 +1323,10 @@ function ScrMenu() {
       }).join('')
         : `<div class="empty"><div class="empty-art">${Ico(I.plate, 34)}</div><div class="t-h2">No menu published yet.</div>
              <p class="t-sm muted">${esc(c.name)} has not added any items. Check back later.</p></div>`}
+      ${c.hours?.week ? `<details class="card card-pad ee-hours" aria-label="Opening hours"><summary>${Label('Full hours')}</summary>
+        <div class="stack g1" style="margin-top:var(--s-2)">${c.hours.week.map((d) => `<div class="between t-xs"><span>${esc(d.day)}</span><span class="${d.open ? '' : 'muted'}">${esc(d.open ? d.hours : 'Closed')}</span></div>`).join('')}</div></details>` : ''}
     </div>
-    <aside class="only-lg">${CartSummary()}</aside>
+    <aside class="only-lg ee-menu-cart">${CartSummary()}</aside>
     </div>
 
     ${count ? CartBar() : ''}
@@ -1317,8 +1351,11 @@ function ScrCart() {
   const vendorName = S.cart[0].vendorName;
   const avail = cartAvailability(cartCafe());
   return `<div class="screen">
-    ${TopBar('Your cart', { back: { act: 'menu', route: 'menu' }, sub: vendorName })}
-    <div class="pad site-split enter">
+    <header class="pad ee-pagehead ee-pagehead-sm">
+      <button class="ee-back" data-act="menu" data-route="menu" aria-label="Back">${I.back}<span>Back to ${esc(vendorName)}</span></button>
+      <h1 class="ee-display ee-display-md">${S.fulfilment === 'delivery' ? 'Where should it find you?' : 'Your cart'}</h1>
+    </header>
+    <div class="pad site-split ee-ticket-split enter">
     <div class="stack g4">
       ${CartClosedNotice(avail)}
       <div class="card card-pad stack g3">
@@ -1351,7 +1388,7 @@ function ScrCart() {
 
       ${FulfilTile(vendorName, 'Change')}
     </div>
-    <aside class="stack g4">
+    <aside class="stack g4 ee-ticket">
       ${Bill()}
       <div class="actionbar">
         <button class="btn btn-primary btn-lg btn-block" data-act="go" data-route="checkout"
@@ -1416,8 +1453,10 @@ const Bill = () => {
   const platformFee = f ? f.platformFeeFlatPaise : null;
   const total = f ? sub2 + (platformFee || 0) + deliveryFee : null;
   return `
-  <div class="card card-pad stack g2">
-    ${Label('Bill')}
+  <div class="card card-pad stack g2 ee-bill">
+    <div class="between"><span class="ee-ticket-h">Your ticket</span>${S.cart[0] ? `<span class="t-xs ee-ticket-sub">${esc(S.cart[0].vendorName)}</span>` : ''}</div>
+    ${S.cart.map((l) => `<div class="between t-sm ee-ticket-line"><span>${l.qty} × ${esc(l.name)}</span><span class="money t-sm">${money(l.pricePaise * l.qty)}</span></div>`).join('')}
+    <hr class="dashline" style="margin-block:4px">
     <div class="between t-sm"><span class="muted">Food</span><span class="money t-sm">${money(sub2)}</span></div>
     ${platformFee === null ? '' : `
       <div class="between t-sm"><span class="muted">Platform fee</span><span class="money t-sm">${money(platformFee)}</span></div>
@@ -1632,8 +1671,11 @@ function ScrCheckout() {
      still asks the live on-campus check when the campus requires it. */
   const needsLocation = S.fulfilment === 'pickup' && S.me?.location?.required && !S.me?.location?.confirmed;
   return `<div class="screen">
-    ${TopBar('Confirm & pay', { back: 'cart' })}
-    <div class="pad site-split enter">
+    <header class="pad ee-pagehead ee-pagehead-sm">
+      <button class="ee-back" data-act="go" data-route="cart" aria-label="Back">${I.back}<span>Back to cart</span></button>
+      <h1 class="ee-display ee-display-md">Confirm &amp; pay</h1>
+    </header>
+    <div class="pad site-split ee-ticket-split enter">
     <div class="stack g4">
       <div class="card card-pad stack g3">
         <div class="between">${Label('Your order')}<span class="badge badge-rose">${esc(vendorName)}</span></div>
@@ -1678,7 +1720,7 @@ function ScrCheckout() {
             S.me?.verificationStatus?.nextStep || 'Only verified students can place orders. Verify with your university student email from the You tab.') : ''}
       </div>
     </div>
-    <aside class="stack g4">
+    <aside class="stack g4 ee-ticket">
       ${Bill()}
       <div class="actionbar">
         ${CartClosedNotice(avail)}
@@ -2077,7 +2119,7 @@ function ScrTracking() {
       <div class="between">
         <div class="stack">
           ${Label(pickup ? 'Self pickup' : 'Campus delivery')}
-          <div class="t-h1">${esc(stages[Math.max(stage, 0)][1])}</div>
+          <div class="t-h1 ee-display ee-display-md">${esc(stages[Math.max(stage, 0)][1])}</div>
         </div>
         <span class="badge ${done ? 'badge-open' : 'badge-rose'}"><i class="dot ${done ? '' : 'dot-live'}"></i>${esc(ORDER_LABEL[o.state])}</span>
       </div>
@@ -2105,7 +2147,7 @@ function ScrTracking() {
 
   return `<div class="screen">
     ${TopBar(`Order #${o.code}`, { back: 'orders', sub: `${vendorName}${vendorName ? ' · ' : ''}${pickup ? 'Self pickup' : 'Campus delivery'}` })}
-    <div class="pad site-split enter">
+    <div class="pad site-split ee-track enter">
     <div class="stack g4">
       ${headline}
 
@@ -2778,7 +2820,14 @@ function ScrAI() {
   const st = need('ai', () => quad.aiStatus());
   const msgs = S.chat.messages;
   const available = st?.ok && st.v.available;
-  return `<div class="screen reading" style="display:flex;flex-direction:column">
+  return `<div class="screen ee-ask">
+    <aside class="ee-ask-intro only-lg">
+      <div class="ee-ask-mascot">${logo({ size: 168, alt: '' })}</div>
+      <span class="ee-eyebrow">Hinglish works.</span>
+      <h2 class="ee-display ee-display-md">Say it like you would at the counter.</h2>
+      <p class="t-sm muted">Prices and opening hours come straight from the cafés. Nothing is ordered or charged until you pay at checkout.</p>
+    </aside>
+    <div class="ee-ask-chat" style="display:flex;flex-direction:column">
     <div class="topbar ask-head">
       ${AiMark(32)}
       <div class="grow"><h1 class="t-h2">Ask ${BRAND}</h1>
@@ -2804,6 +2853,7 @@ function ScrAI() {
         <button class="sendbtn" data-act="aiSend" aria-label="Send">${I.send}</button>
       </div>
     </div>` : ''}
+    </div>
   </div>`;
 }
 
@@ -3100,14 +3150,16 @@ const SiteHeader = () => {
     <button class="site-brand" data-act="go" data-route="${signedIn() ? 'home' : 'welcome'}" aria-label="${BRAND} home">
       ${BrandLogo({ size: 56 })}</button>
     <nav class="site-nav" aria-label="Main">
-      <button data-act="go" data-route="home" ${at('home')}>Home</button>
       <button data-act="go" data-route="cafes" ${at('cafes', 'menu')}>Cafés</button>
       <button data-act="go" data-route="orders" ${at('orders', 'tracking')}>Orders</button>
       <button data-act="go" data-route="ai" ${at('ai')}>Ask ${BRAND}</button>
+      <button data-act="go" data-route="deliver" ${at('deliver', 'join')}>Deliver</button>
     </nav>
     <div class="site-actions">
+      ${campusOpen() ? `<button class="site-spot" data-act="sheet" data-sheet="location" aria-label="Delivery spot">
+        ${I.pin}<span class="site-spot-k only-lg">Deliver to ·</span><span class="truncate">${S.destination ? esc(S.destination.name) : 'Choose spot'}</span></button>` : ''}
       ${count ? `<button class="site-cartbtn" data-act="go" data-route="cart" aria-label="Cart, ${count} items">
-        ${I.cart}<span class="only-lg">Cart</span><span class="count">${count}</span></button>` : ''}
+        ${I.cart}<span class="count">${count}</span></button>` : ''}
       ${ThemeSwitch({ className: 'site-theme' })}
       ${signedIn()
         ? `<button class="avatar avatar-sm only-lg" data-act="go" data-route="profile" aria-label="Your account">${esc(initials(S.me.user.name))}</button>`
