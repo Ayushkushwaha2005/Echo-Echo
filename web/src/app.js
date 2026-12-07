@@ -3156,8 +3156,6 @@ const SiteHeader = () => {
       <button data-act="go" data-route="deliver" ${at('deliver', 'join')}>Deliver</button>
     </nav>
     <div class="site-actions">
-      ${campusOpen() ? `<button class="site-spot" data-act="sheet" data-sheet="location" aria-label="Delivery spot">
-        ${I.pin}<span class="site-spot-k only-lg">Deliver to ·</span><span class="truncate">${S.destination ? esc(S.destination.name) : 'Choose spot'}</span></button>` : ''}
       ${count ? `<button class="site-cartbtn" data-act="go" data-route="cart" aria-label="Cart, ${count} items">
         ${I.cart}<span class="count">${count}</span></button>` : ''}
       ${ThemeSwitch({ className: 'site-theme' })}
