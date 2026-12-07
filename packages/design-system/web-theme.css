@@ -1,0 +1,162 @@
+/* ==========================================================================
+   ECHO ECHO — STUDENT SITE THEME (approved redesign, December 2026)
+
+   Loaded by web/index.html only, after tokens.css, components.css and
+   web.css, so Campus Control (admin/) and the café screens (shop/) keep
+   their own look. It re-points design tokens and nothing else: no selector
+   here changes layout, behaviour, a hook or the light/dark switch.
+
+     Light  "Chai & clay"   parchment, espresso ink, paprika accent
+     Dark   "Night Canteen" blue-black, warm ivory, cyan accent, lime "open"
+
+   One type family in both modes (Schibsted Grotesk), so switching the theme
+   never reflows text. The ECHO ECHO wordmark keeps its brand face.
+   ========================================================================== */
+
+:root {
+  /* the raw scales some rules still name directly (web.css auth screens,
+     café tints in app.js) follow the accent, so nothing stays rose */
+  --rose-50:  #FDF3EE;
+  --rose-100: #FBEAE3;
+  --rose-200: #F3CFC2;
+  --rose-300: #E5A693;
+  --rose-400: #CF6F55;
+  --rose-500: #B5432A;
+  --rose-600: #9C3A24;
+  --rose-700: #7E2E1C;
+  --cream-50:  #FFFCF8;
+  --cream-100: #FAF5EE;
+  --cream-200: #F4EADF;
+  --cream-300: #EBDFD0;
+  --cream-400: #DDCBB6;
+  --ink-900: #2A1C16;
+  --ink-800: #3A2A22;
+  --ink-700: #4E4038;
+  --ink-500: #6F6055;
+  --ink-400: #8A7A6E;
+
+  --bg:            #FAF5EE;
+  --bg-sunken:     #F4EADF;
+  --surface:       #FFFFFF;
+  --surface-2:     #FFFCF8;
+  --surface-blush: #FDF3EE;
+  --surface-ink:   #2A1C16;   /* the order ticket: the one dark surface */
+  --text:          #2A1C16;
+  --text-2:        #4E4038;
+  --text-muted:    #6F6055;
+  --text-faint:    #8A7A6E;
+  --text-on-rose:  #FFFFFF;
+  --text-on-ink:   #FAF5EE;
+  --line:          #EBDFD0;
+  --line-strong:   #DDCBB6;
+  --line-ink:      rgba(42,28,22,.14);
+
+  --accent:        #B5432A;
+  --accent-hover:  #9C3A24;
+  --accent-soft:   #FBEAE3;
+  --accent-faint:  #FDF3EE;
+  --accent-text:   #9C3A24;
+  --accent-ring:   rgba(181,67,42,.30);
+
+  --open-500: #3E7A52;  --open-100: #E4EFE6;
+  --warn-500: #A0680E;  --warn-100: #F8EBD3;
+  --ok:   var(--open-500); --ok-bg:   var(--open-100);
+  --warn: var(--warn-500); --warn-bg: var(--warn-100);
+  /* veg / non-veg marks keep their legal meaning: green and brown-red */
+
+  --grid-dot: rgba(42,28,22,.10);
+  --shadow-1: 0 1px 2px rgba(42,28,22,.05);
+  --shadow-2: 0 1px 2px rgba(42,28,22,.05), 0 4px 14px rgba(42,28,22,.07);
+  --shadow-3: 0 10px 30px rgba(42,28,22,.12), 0 2px 6px rgba(42,28,22,.05);
+  --shadow-sheet: 0 -10px 40px rgba(42,28,22,.16);
+  --shadow-press: inset 0 2px 4px rgba(42,28,22,.10);
+
+  --font-ui: "Schibsted Grotesk", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: var(--font-ui);
+  --ls-tight: -0.025em;
+  --ls-head:  -0.012em;
+}
+
+/* Night Canteen — the system setting decides when nobody has chosen */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg:            #0B0F14;
+    --bg-sunken:     #080B0F;
+    --surface:       #121821;
+    --surface-2:     #1A2230;
+    --surface-blush: #0F1E26;
+    --surface-ink:   #1A2230;
+    --text:          #F3EEE4;
+    --text-2:        #C9CED6;
+    --text-muted:    #9AA3AE;
+    --text-faint:    #7C8693;
+    --text-on-rose:  #0B0F14;
+    --text-on-ink:   #F3EEE4;
+    --line:          #1E2733;
+    --line-strong:   #2A3442;
+    --line-ink:      rgba(243,238,228,.16);
+    --accent:        #22C3EE;
+    --accent-hover:  #4FD2F3;
+    --accent-soft:   #0F2A35;
+    --accent-faint:  #0F1E26;
+    --accent-text:   #22C3EE;
+    --accent-ring:   rgba(34,195,238,.34);
+    --coral-400:     #F2A541;
+    --coral-500:     #F2A541;
+    --ok:      #A8E04A;  --ok-bg:     #1A2612;
+    --warn:    #F2A541;  --warn-bg:   #2A2113;
+    --danger:  #F08A7A;  --danger-bg: #2E1A17;
+    --veg-500: #6FC49A;  --nonveg-500:#D8877A;
+    --grid-dot: rgba(243,238,228,.08);
+    --shadow-1: 0 1px 2px rgba(0,0,0,.5);
+    --shadow-2: 0 2px 8px rgba(0,0,0,.5), 0 8px 22px rgba(0,0,0,.4);
+    --shadow-3: 0 10px 30px rgba(0,0,0,.6), 0 2px 8px rgba(0,0,0,.45);
+    --shadow-sheet: 0 -10px 40px rgba(0,0,0,.65);
+    --shadow-press: inset 0 2px 4px rgba(0,0,0,.45);
+    --rose-50: #0F1E26; --rose-100: #0F2A35; --rose-500: #22C3EE; --rose-600: #4FD2F3;
+  }
+}
+:root[data-theme="dark"] {
+  --bg:            #0B0F14;
+  --bg-sunken:     #080B0F;
+  --surface:       #121821;
+  --surface-2:     #1A2230;
+  --surface-blush: #0F1E26;
+  --surface-ink:   #1A2230;
+  --text:          #F3EEE4;
+  --text-2:        #C9CED6;
+  --text-muted:    #9AA3AE;
+  --text-faint:    #7C8693;
+  --text-on-rose:  #0B0F14;
+  --text-on-ink:   #F3EEE4;
+  --line:          #1E2733;
+  --line-strong:   #2A3442;
+  --line-ink:      rgba(243,238,228,.16);
+  --accent:        #22C3EE;
+  --accent-hover:  #4FD2F3;
+  --accent-soft:   #0F2A35;
+  --accent-faint:  #0F1E26;
+  --accent-text:   #22C3EE;
+  --accent-ring:   rgba(34,195,238,.34);
+  --coral-400:     #F2A541;
+  --coral-500:     #F2A541;
+  --ok:      #A8E04A;  --ok-bg:     #1A2612;
+  --warn:    #F2A541;  --warn-bg:   #2A2113;
+  --danger:  #F08A7A;  --danger-bg: #2E1A17;
+  --veg-500: #6FC49A;  --nonveg-500:#D8877A;
+  --grid-dot: rgba(243,238,228,.08);
+  --shadow-1: 0 1px 2px rgba(0,0,0,.5);
+  --shadow-2: 0 2px 8px rgba(0,0,0,.5), 0 8px 22px rgba(0,0,0,.4);
+  --shadow-3: 0 10px 30px rgba(0,0,0,.6), 0 2px 8px rgba(0,0,0,.45);
+  --shadow-sheet: 0 -10px 40px rgba(0,0,0,.65);
+  --shadow-press: inset 0 2px 4px rgba(0,0,0,.45);
+  --rose-50: #0F1E26; --rose-100: #0F2A35; --rose-500: #22C3EE; --rose-600: #4FD2F3;
+}
+
+/* The light/dark switch is locked: its focus ring keeps the colour it had
+   before this theme (it read --accent, which this file changes). */
+.cts-track:focus-visible { outline-color: #C8425F; }
+:root[data-theme="dark"] .cts-track:focus-visible { outline-color: #EE8CA3; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .cts-track:focus-visible { outline-color: #EE8CA3; }
+}
