@@ -276,6 +276,7 @@ function revalidate(key, loader, maxAge, stale = null) {
 function explain(e) {
   if (e instanceof Offline) return `Cannot reach the ${BRAND} server.`;
   if (e instanceof ApiError) {
+    if (e.status === 401) return 'Please sign in to continue.';
     if (e.isConfiguration) return `${e.message} — ${e.detail || 'not configured on the server.'}`;
     return e.detail ? `${e.message} — ${e.detail}` : e.message;
   }
@@ -2948,6 +2949,9 @@ function PickerFoot() {
     <button class="btn btn-primary btn-block btn-lg" ${c.enabled ? `data-act="${c.act}"` : 'disabled aria-describedby="pick-reason"'}>${esc(c.label)}</button></div>`;
 }
 
+const GPS_SIGNIN = { status: 'error', code: 'signin',
+  message: 'We use your location only to check that you are inside the campus delivery area. Sign in with your university account and we will bring you straight back here.' };
+
 /* "Use my current location", in every state it can be in. The message for
    a finished attempt is written when it finishes (gpsMessage). */
 function GpsStatus() {
@@ -2957,6 +2961,14 @@ function GpsStatus() {
     return `<div class="gps-status" role="status" aria-live="polite"><span class="spin" aria-hidden="true"></span>
       <div class="stack g1"><div class="t-sm t-strong">Finding your location${g.accuracy ? ` · ±${g.accuracy} m so far` : '…'}</div>
       <div class="t-xs muted">Allow location if your browser asks. Indoors this can take up to 15 seconds.</div></div></div>`;
+  }
+  if (g.code === 'signin') {
+    return `<div class="campusnote" role="status">${Ico(I.user, 18)}<div class="stack g2">
+      <p class="t-sm t-strong">Sign in to use your location</p>
+      <p class="t-xs" style="color:var(--text-2)">${esc(g.message)}</p>
+      <div class="row g2"><button class="btn btn-primary btn-sm" data-act="gpsSignIn">Sign in</button></div>
+      <p class="t-xs faint">You can also tap your spot on the map below.</p>
+      </div></div>`;
   }
   if (g.status === 'error') {
     return `<div class="campusnote is-warn" role="alert">${Ico(I.warn, 18)}<div class="stack g2">
@@ -3274,6 +3286,7 @@ async function signedInNow() {
     toast('This account does not open the customer site', 'bad');
   }
   go(next.route, next.params);
+  if (next.sheet) setSheet(next.sheet);
 }
 
 document.addEventListener('click', async (e) => {
@@ -3284,6 +3297,10 @@ document.addEventListener('click', async (e) => {
   switch (a.act) {
     case 'go': if (a.route === 'verify') drop('myverif'); go(a.route); break;
     case 'signInFor': S.auth.next = { route: a.route, params: {} }; go('ob-college'); break;
+    case 'gpsSignIn':
+      /* Back to this screen with the delivery-spot picker open again. */
+      S.auth.next = { route: S.route, params: S.params || {}, sheet: 'location' };
+      S.gps = null; S.sheet = null; go('ob-college'); break;
     case 'theme': toggleTheme(); break;
     case 'menu': go('menu', { caf: a.caf || S.cart[0]?.vendorId }); break;
     case 'track': go('tracking', { id: a.id }); break;
@@ -3516,6 +3533,10 @@ document.addEventListener('click', async (e) => {
       /* Asked only now, because the student pressed the button. A site the
          browser has blocked cannot be re-asked: say how to unblock it. */
       if (S.gps?.status === 'locating') break;
+      /* Locating checks the reading against the student's campus, which
+         needs an account. Signed out, say so and offer sign-in instead of
+         asking the server a question it will refuse. */
+      if (!signedIn()) { S.gps = GPS_SIGNIN; render(); break; }
       if (await quad.locationPermission() === 'denied') {
         S.gps = { status: 'error', code: 'denied', message: deniedHelp() }; render(); break;
       }
@@ -3528,7 +3549,9 @@ document.addEventListener('click', async (e) => {
           if (box) box.innerHTML = GpsStatus();
         } });
       } catch (e) {
-        S.gps = { status: 'error', code: e.code || null, message: explain(e) }; render(); break;
+        S.gps = e instanceof ApiError && e.status === 401 ? GPS_SIGNIN
+          : { status: 'error', code: e.code || null, message: explain(e) };
+        render(); break;
       }
       /* The reading is drawn as approximate whatever the server made of it;
          the pin goes on it only if it could be on campus, never anywhere else. */
@@ -3766,6 +3789,7 @@ document.addEventListener('submit', async (e) => {
         const next = S.setupNext || { route: 'home', params: {} };
         S.setupNext = null;
         go(next.route, next.params);
+        if (next.sheet) setSheet(next.sheet);
       } catch (err) { S.setup.error = explain(err); render(); }
     });
   }
