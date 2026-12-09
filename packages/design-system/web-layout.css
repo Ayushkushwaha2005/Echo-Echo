@@ -354,3 +354,35 @@
 /* Night Canteen: the recruitment band's button is the lime "go" colour. */
 :root[data-theme="dark"] .site .ee-pill-inv { background: var(--ok); color: #0B0F14; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .site .ee-pill-inv { background: var(--ok); color: #0B0F14; } }
+
+/* Phones: "View cart" stays on screen while the menu scrolls, just above the
+   bottom navigation, and the menu leaves room under its last dish for it. */
+@media (max-width: 1023.98px) {
+  .site .actionbar.cart-mobile {
+    position: fixed; left: 0; right: 0; z-index: 35;
+    bottom: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px));
+    padding: var(--s-2) var(--s-3); border-top: 0; background: transparent;
+  }
+  .site .screen:has(> .actionbar.cart-mobile) { padding-bottom: calc(var(--s-6) + 76px); }
+}
+
+@media (max-width: 1023.98px) {
+  /* "Added" messages appear above the cart bar, not on top of it. */
+  .site:has(.actionbar.cart-mobile) .toast { bottom: calc(var(--nav-h) + 88px + env(safe-area-inset-bottom, 0px)); }
+}
+
+/* The menu's section chips scroll inside their own row: a grid column must
+   not grow to their full width, or the whole page becomes wider than the
+   phone and the header and the cart bar are pushed off the right edge. */
+.site .ee-menu-layout > * { min-width: 0; }
+
+/* The cart bar is a dark surface in both themes: its price follows its text. */
+.site .cartbar .money { color: inherit; }
+
+/* Phones: logo, cart, the light/dark switch and Sign in on one row. Only the
+   spacing between them is tightened; nothing is resized. */
+@media (max-width: 1023.98px) {
+  .site .site-head-in { gap: var(--s-2); padding-inline: var(--s-3); }
+  .site .site-actions { gap: 6px; }
+  .site .site-actions > .btn { white-space: nowrap; padding-inline: 12px; }
+}
