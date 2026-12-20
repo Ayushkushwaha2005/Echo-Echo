@@ -11,6 +11,7 @@
    grants it. The UI does not pretend otherwise.
    ========================================================================== */
 import { followChanges } from '../../packages/data/live.js';
+import './mobile.js';   /* small-screen presentation helpers (labels tables, keeps the active tab in view) */
 import {
   quad, session, gate, el, panel, claim, toast, act, explain, rupees, ratingLabel,
   vendorVM, EmptyState, NotConfigured, Loading, ErrorState, signOut, when, ORDER_LABEL, adminReauth, quietly,

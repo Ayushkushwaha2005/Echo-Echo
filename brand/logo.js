@@ -45,7 +45,10 @@ export function lockup({ height = 28 } = {}) {
    the echo of the first. One text node per word, so it still reads (and is
    found) as "ECHO ECHO". The artwork above is untouched. */
 export function wordmark() {
-  return '<span class="brand-name">ECHO <span class="brand-echo">ECHO</span></span>';
+  return '<span class="brand-stack">'
+    + '<span class="brand-name"><span class="brand-first">ECHO</span> <span class="brand-echo">ECHO</span></span>'
+    + '<span class="brand-tagline">Your Craving, Our Campus</span>'
+    + '</span>';
 }
 
 /* Root-level icons, copied to the site root by build.mjs. */

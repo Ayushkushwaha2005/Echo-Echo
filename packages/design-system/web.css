@@ -477,7 +477,7 @@ textarea.input { resize: vertical; min-height: 72px; }
   .site .bottomnav { display: none; }
   .site .composer { bottom: 0; }
   .site .only-lg { display: revert; }
-  .site .hide-lg { display: none !important; }
+  .site .hide-lg { display: none; }
   .site .screen { padding-bottom: var(--s-9); }
   .site .pad { padding-inline: var(--s-6); }
   .site .topbar { padding: var(--s-7) var(--s-6) var(--s-4); }
@@ -662,8 +662,57 @@ textarea.input { resize: vertical; min-height: 72px; }
 .brand-lockup .brand-mark { width: var(--brand-h); height: var(--brand-h); }
 /* The wordmark: the brand face at its heaviest, set tight, the second ECHO in
    the accent as the echo of the first (brand/logo.js, wordmark). */
-.brand-name { font-family: var(--font-brand); font-weight: 800; letter-spacing: -.04em; line-height: 1; color: var(--text); white-space: nowrap; }
-.brand-name .brand-echo { color: var(--accent-text); }
+.brand-stack { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 3px; text-align: left; min-width: 0; }
+.brand-name {
+  font-family: 'Fredoka', var(--font-brand), sans-serif;
+  font-weight: 700; letter-spacing: .015em; line-height: 1;
+  color: var(--text); white-space: nowrap;
+}
+.brand-name .brand-first {
+  display: inline-block;
+  color: #fff6e3;
+  -webkit-text-stroke: 4px #1c110a;
+  paint-order: stroke fill;
+  text-shadow: 0 3px 0 #1c110a, 0 5px 10px rgba(0,0,0,.35);
+  animation: brand-first-wiggle 3.6s ease-in-out infinite;
+}
+.brand-name .brand-echo {
+  display: inline-block;
+  margin-left: 2px;
+  color: #ffb703;
+  -webkit-text-stroke: 4px #1c110a;
+  paint-order: stroke fill;
+  text-shadow: 0 3px 0 #1c110a, 0 5px 10px rgba(0,0,0,.35);
+  animation: brand-food-color 4.5s ease-in-out infinite, brand-echo-bob 2.8s ease-in-out infinite;
+}
+.brand-tagline {
+  font-size: .6875rem; font-weight: 600; letter-spacing: .035em; line-height: 1.1;
+  color: var(--text-2); white-space: nowrap;
+}
+.brand-lockup .brand-logo-nav { animation: brand-float 4s ease-in-out infinite; }
+@keyframes brand-food-color {
+  0%, 100% { color: #ffb703; }
+  33% { color: #ff6b35; }
+  66% { color: #ff4d6d; }
+}
+@keyframes brand-echo-bob {
+  0%, 100% { transform: translateY(0) rotate(1deg) scale(1); }
+  50% { transform: translateY(-2px) rotate(-1.5deg) scale(1.04); }
+}
+@keyframes brand-first-wiggle {
+  0%, 100% { transform: rotate(-1.5deg); }
+  50% { transform: rotate(1deg); }
+}
+@keyframes brand-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-2px); }
+}
+@media (max-width: 380px) {
+  .brand-tagline { font-size: .6rem; letter-spacing: .02em; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .brand-name .brand-first, .brand-name .brand-echo, .brand-lockup .brand-logo-nav { animation: none; }
+}
 /* The navbar lockup: the logo is the hero of the header, the name sized to
    match its weight. Square, object-fit: contain, so never stretched or cut;
    the 320 px source keeps it sharp at 3x. */
@@ -680,9 +729,19 @@ textarea.input { resize: vertical; min-height: 72px; }
   .site-brand .brand-lockup .brand-logo-nav { width: 56px; height: 56px; border-radius: 16px; }
   .site-brand .brand-name { font-size: 1.625rem; }
 }
-@media (max-width: 359px) {
+@media (max-width: 430px) {
+  .site-head { padding-inline: 10px; gap: 6px; }
+  .site-brand .brand-lockup { gap: 7px; }
   .site-brand .brand-lockup .brand-logo-nav { width: 40px; height: 40px; border-radius: 12px; }
-  .site-brand .brand-name { font-size: 1.2rem; }
+  .site-brand .brand-name { font-size: 1.15rem; }
+  .brand-tagline { font-size: .58rem; letter-spacing: .02em; }
+  .site-actions { gap: 6px; }
+  .site-actions > .btn-sm { padding-inline: 12px; }
+}
+@media (max-width: 359px) {
+  .site-brand .brand-lockup .brand-logo-nav { width: 36px; height: 36px; border-radius: 11px; }
+  .site-brand .brand-name { font-size: 1.05rem; }
+  .brand-tagline { display: none; }
 }
 .site-brand .brand-logo-custom { height: 46px; }
 @media (min-width: 1024px) { .site-brand .brand-logo-custom { height: 56px; } }

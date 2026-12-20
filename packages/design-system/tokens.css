@@ -244,3 +244,223 @@
   --shadow-sheet: 0 -10px 40px rgba(0,0,0,.6);
   --shadow-press: inset 0 2px 4px rgba(0,0,0,.4);
 }
+
+
+/* ==========================================================================
+   ROSE THEME (merged from web-theme.css, Dec 2026)
+   ========================================================================== */
+/* ==========================================================================
+   ECHO ECHO — STUDENT SITE THEME  ·  "Rose" (redesign, December 2026)
+
+   Loaded by web/index.html only, after tokens.css, components.css and
+   web.css. It re-points design tokens and nothing else: no selector here
+   changes layout or behaviour.
+
+     Light  clean paper white, deep ink, brand rose accent
+     Dark   neutral charcoal, soft ivory text, muted rose accent
+
+   The rose is the one accent. Neutrals are quiet and only faintly warm, so
+   the accent stands out and the page reads as clean and professional.
+   ========================================================================== */
+
+:root {
+  --rose-50:  #FFF1F4;
+  --rose-100: #FFE1E8;
+  --rose-200: #FCC5D2;
+  --rose-300: #F59AB0;
+  --rose-400: #E86A8A;
+  --rose-500: #D33F66;
+  --rose-600: #B52F54;
+  --rose-700: #8F2443;
+
+  --cream-50:  #FFFFFF;
+  --cream-100: #FAF8F8;
+  --cream-200: #F3F0F1;
+  --cream-300: #E8E3E5;
+  --cream-400: #D6CFD2;
+  --ink-900: #17121A;
+  --ink-800: #2A2330;
+  --ink-700: #433A47;
+  --ink-500: #6C6270;
+  --ink-400: #8E8591;
+
+  --bg:            #FAF8F8;
+  --bg-sunken:     #F3F0F1;
+  --surface:       #FFFFFF;
+  --surface-2:     #FCFBFB;
+  --surface-blush: #FFF5F7;
+  --surface-ink:   #17121A;
+  --text:          #17121A;
+  --text-2:        #433A47;
+  --text-muted:    #6C6270;
+  --text-faint:    #8E8591;
+  --text-on-rose:  #FFFFFF;
+  --text-on-ink:   #FAF8F8;
+  --line:          #ECE7E9;
+  --line-strong:   #DCD5D8;
+  --line-ink:      rgba(23,18,26,.12);
+
+  --accent:        #C4335A;
+  --accent-hover:  #A6284B;
+  --accent-soft:   #FFE1E8;
+  --accent-faint:  #FFF1F4;
+  --accent-text:   #A6284B;
+  --accent-ring:   rgba(196,51,90,.28);
+  --accent-grad:   linear-gradient(135deg, #C4335A 0%, #A6284B 100%);
+
+  --open-500: #1E8A5A;  --open-100: #E2F4EB;
+  --warn-500: #A86B00;  --warn-100: #FBEFD5;
+  --closed-500: #A92D2D; --closed-100: #FBE4E4;
+  --ok:     var(--open-500);   --ok-bg:     var(--open-100);
+  --warn:   var(--warn-500);   --warn-bg:   var(--warn-100);
+  --danger: var(--closed-500); --danger-bg: var(--closed-100);
+
+  --grid-dot: rgba(23,18,26,.07);
+  --shadow-1: 0 1px 2px rgba(23,18,26,.05);
+  --shadow-2: 0 1px 2px rgba(23,18,26,.04), 0 6px 18px rgba(23,18,26,.06);
+  --shadow-3: 0 16px 40px rgba(23,18,26,.12), 0 3px 8px rgba(23,18,26,.05);
+  --shadow-sheet: 0 -12px 40px rgba(23,18,26,.14);
+  --shadow-press: inset 0 2px 4px rgba(23,18,26,.08);
+  --shadow-accent: 0 6px 18px rgba(211,63,102,.28);
+
+  --font-ui: "Schibsted Grotesk", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: var(--font-ui);
+  --ls-tight: -0.028em;
+  --ls-head:  -0.014em;
+
+  --r-btn:   12px;
+  --r-input: 12px;
+  --r-card:  16px;
+  --r-tile:  14px;
+}
+
+/* ---- Dark: follows the system unless the visitor picked a theme -------- */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg:            #0F0F11;
+    --bg-sunken:     #09090B;
+    --surface:       #18181B;
+    --surface-2:     #1F1F23;
+    --surface-blush: #1F1F23;
+    --surface-ink:   #27272A;
+    --text:          #FAFAFA;
+    --text-2:        #D4D4D8;
+    --text-muted:    #A1A1AA;
+    --text-faint:    #71717A;
+    --text-on-rose:  #17121A;
+    --text-on-ink:   #FAFAFA;
+    --line:          #27272A;
+    --line-strong:   #3F3F46;
+    --line-ink:      rgba(250,250,250,.12);
+    --accent:        #EC6A8D;
+    --accent-hover:  #F488A4;
+    --accent-soft:   #27272A;
+    --accent-faint:  #1F1F23;
+    --accent-text:   #F48CA8;
+    --accent-ring:   rgba(236,106,141,.34);
+    --accent-grad:   linear-gradient(135deg, #F488A4 0%, #EC6A8D 100%);
+    --coral-400:     #F2A07A;
+    --coral-500:     #E88A5E;
+    --ok:      #5FCB96;  --ok-bg:     #13271D;
+    --warn:    #E2B04F;  --warn-bg:   #2A2112;
+    --danger:  #F08585;  --danger-bg: #2E1717;
+    --veg-500: #5FCB96;  --nonveg-500:#E08A7A;
+    --grid-dot: rgba(250,250,250,.05);
+    --shadow-1: 0 1px 2px rgba(0,0,0,.5);
+    --shadow-2: 0 2px 8px rgba(0,0,0,.45), 0 8px 24px rgba(0,0,0,.35);
+    --shadow-3: 0 16px 40px rgba(0,0,0,.6), 0 3px 10px rgba(0,0,0,.4);
+    --shadow-sheet: 0 -12px 40px rgba(0,0,0,.6);
+    --shadow-press: inset 0 2px 4px rgba(0,0,0,.4);
+    --shadow-accent: 0 6px 20px rgba(236,106,141,.30);
+    --rose-50: #1F1F23; --rose-100: #27272A; --rose-500: #EC6A8D; --rose-600: #F488A4;
+  }
+}
+:root[data-theme="dark"] {
+  --bg:            #0F0F11;
+  --bg-sunken:     #09090B;
+  --surface:       #18181B;
+  --surface-2:     #1F1F23;
+  --surface-blush: #1F1F23;
+  --surface-ink:   #27272A;
+  --text:          #FAFAFA;
+  --text-2:        #D4D4D8;
+  --text-muted:    #A1A1AA;
+  --text-faint:    #71717A;
+  --text-on-rose:  #17121A;
+  --text-on-ink:   #FAFAFA;
+  --line:          #27272A;
+  --line-strong:   #3F3F46;
+  --line-ink:      rgba(250,250,250,.12);
+  --accent:        #EC6A8D;
+  --accent-hover:  #F488A4;
+  --accent-soft:   #27272A;
+  --accent-faint:  #1F1F23;
+  --accent-text:   #F48CA8;
+  --accent-ring:   rgba(236,106,141,.34);
+  --accent-grad:   linear-gradient(135deg, #F488A4 0%, #EC6A8D 100%);
+  --coral-400:     #F2A07A;
+  --coral-500:     #E88A5E;
+  --ok:      #5FCB96;  --ok-bg:     #13271D;
+  --warn:    #E2B04F;  --warn-bg:   #2A2112;
+  --danger:  #F08585;  --danger-bg: #2E1717;
+  --veg-500: #5FCB96;  --nonveg-500:#E08A7A;
+  --grid-dot: rgba(250,250,250,.05);
+  --shadow-1: 0 1px 2px rgba(0,0,0,.5);
+  --shadow-2: 0 2px 8px rgba(0,0,0,.45), 0 8px 24px rgba(0,0,0,.35);
+  --shadow-3: 0 16px 40px rgba(0,0,0,.6), 0 3px 10px rgba(0,0,0,.4);
+  --shadow-sheet: 0 -12px 40px rgba(0,0,0,.6);
+  --shadow-press: inset 0 2px 4px rgba(0,0,0,.4);
+  --shadow-accent: 0 6px 20px rgba(236,106,141,.30);
+  --rose-50: #1F1F23; --rose-100: #27272A; --rose-500: #EC6A8D; --rose-600: #F488A4;
+}
+
+
+/* ==========================================================================
+   MATTE GLASS TOKENS (merged from glass.css, Dec 2026)
+   ========================================================================== */
+/* ==========================================================================
+   ECHO ECHO — MATTE GLASS (Dec 2026)
+
+   Loaded LAST by every surface (web, admin, shop). Frosted, matte panels over
+   a soft ambient background: translucent fill, a strong blur, a hairline
+   light border and a faint grain. No gloss, no shine, no colour cast, so
+   text keeps full contrast. Presentation only; no layout or behaviour.
+   ========================================================================== */
+
+:root {
+  --glass-fill:   rgba(255, 255, 255, .62);
+  --glass-fill-2: rgba(255, 255, 255, .78);   /* denser: headers, menus, dialogs */
+  --glass-edge:   rgba(255, 255, 255, .75);
+  --glass-line:   rgba(23, 18, 26, .07);
+  --glass-blur:   saturate(1.15) blur(22px);
+  --glass-shadow: 0 1px 2px rgba(23,18,26,.04), 0 10px 30px -12px rgba(23,18,26,.12);
+  --amb-1: rgba(236, 106, 141, .16);
+  --amb-2: rgba(170, 150, 220, .14);
+  --amb-3: rgba(242, 160, 122, .10);
+  --amb-base: #F6F3F4;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --glass-fill:   rgba(28, 28, 32, .55);
+    --glass-fill-2: rgba(24, 24, 27, .74);
+    --glass-edge:   rgba(255, 255, 255, .08);
+    --glass-line:   rgba(255, 255, 255, .06);
+    --glass-shadow: 0 1px 2px rgba(0,0,0,.4), 0 14px 34px -14px rgba(0,0,0,.6);
+    --amb-1: rgba(236, 106, 141, .10);
+    --amb-2: rgba(120, 110, 200, .10);
+    --amb-3: rgba(242, 160, 122, .05);
+    --amb-base: #0C0C0E;
+  }
+}
+:root[data-theme="dark"] {
+  --glass-fill:   rgba(28, 28, 32, .55);
+  --glass-fill-2: rgba(24, 24, 27, .74);
+  --glass-edge:   rgba(255, 255, 255, .08);
+  --glass-line:   rgba(255, 255, 255, .06);
+  --glass-shadow: 0 1px 2px rgba(0,0,0,.4), 0 14px 34px -14px rgba(0,0,0,.6);
+  --amb-1: rgba(236, 106, 141, .10);
+  --amb-2: rgba(120, 110, 200, .10);
+  --amb-3: rgba(242, 160, 122, .05);
+  --amb-base: #0C0C0E;
+}
+

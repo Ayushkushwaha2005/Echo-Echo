@@ -31,10 +31,141 @@ import { cartAvailability } from '../../packages/ui/cafe-availability.js';
 import { otpField, otpState, otpSucceeded } from '../../packages/ui/otp-field.js';
 import { startSiteSync, applyToDocument, liveBanners, linkAttrs } from '../../packages/data/site-config.js';
 import { ThemeSwitch, bindThemeSwitch } from '../../packages/ui/theme-switch.js';
+import { initLiquid, liquidSync } from '../../packages/ui/liquid.js';
 
 restoreTheme();
 /* The light/dark switch in the header is the site's one theme control. */
 bindThemeSwitch();
+/* Phones: iOS-style liquid glass (tab bubble, scroll states, device tier). */
+initLiquid();
+
+/* Menu page: highlight the category you are reading, not only the last one
+   clicked. Runs on scroll, does nothing on pages without the category rail. */
+{
+  let raf = 0;
+  /* While a tapped category scrolls into view, the highlight stays on the
+     tapped one instead of flicking through every section passed on the way. */
+  let locked = false, unlockTimer = 0, lockedAt = 0, picked = null;
+  /* Released only once the page has stopped scrolling (no scroll for 160 ms)
+     and at least 700 ms after the tap, so a smooth scroll never lets the
+     highlight jump back mid-way, even before the scroll has started. */
+  const bumpLock = () => {
+    clearTimeout(unlockTimer);
+    const wait = Math.max(160, 700 - (Date.now() - lockedAt));
+    unlockTimer = setTimeout(() => { locked = false; spy(); }, wait);
+  };
+  /* One pill slides behind the active chip (no per-chip background jump). */
+  const place = (rail, on, animate = true) => {
+    if (!rail || !on) return;
+    let ind = rail.querySelector(':scope > .ee-cat-ind');
+    if (!ind) { ind = document.createElement('span'); ind.className = 'ee-cat-ind'; ind.setAttribute('aria-hidden', 'true'); rail.prepend(ind); animate = false; }
+    if (!animate) ind.style.transition = 'none';
+    /* the pill takes the chip's own shape, so corners always match */
+    ind.style.borderRadius = getComputedStyle(on).borderRadius;
+    ind.style.width = on.offsetWidth + 'px';
+    ind.style.height = on.offsetHeight + 'px';
+    ind.style.transform = `translate(${on.offsetLeft}px, ${on.offsetTop}px)`;
+    rail.classList.add('has-ind');
+    /* chips change size when the web font arrives or the layout changes:
+       retarget the pill. It keeps its transition, so a change during a slide
+       bends the slide smoothly instead of snapping (which looked shaky). */
+    if (!rail.__ro && typeof ResizeObserver === 'function') {
+      rail.__ro = new ResizeObserver(() => {
+        if (glide) return;   /* a glide is already heading to the right place */
+        const cur = rail.querySelector('.chip[aria-pressed="true"]');
+        const pill = rail.querySelector(':scope > .ee-cat-ind');
+        if (!cur || !pill) return;
+        pill.style.width = cur.offsetWidth + 'px'; pill.style.height = cur.offsetHeight + 'px';
+        pill.style.transform = `translate(${cur.offsetLeft}px, ${cur.offsetTop}px)`;
+      });
+      rail.querySelectorAll('.chip').forEach((c) => rail.__ro.observe(c));
+    }
+    if (!animate) { void ind.offsetWidth; ind.style.transition = ''; }
+  };
+  /* Phones: the strip scrolls sideways while the pill slides. Two separate
+     animations (CSS pill + browser smooth-scroll) have different timing and
+     made the pill wobble on screen, so one frame loop drives BOTH with the
+     same easing: the pill and the strip move as one. */
+  let glide = 0, glideSafety = 0;
+  const ease = (t) => 1 - Math.pow(1 - t, 3);
+  const glideTo = (rail, on) => {
+    const ind = rail.querySelector(':scope > .ee-cat-ind');
+    if (!ind) return place(rail, on, false);
+    cancelAnimationFrame(glide);
+    const m = new DOMMatrixReadOnly(getComputedStyle(ind).transform);
+    const fx = m.m41, fy = m.m42, fw = ind.offsetWidth, fh = ind.offsetHeight, fs = rail.scrollLeft;
+    const tx = on.offsetLeft, ty = on.offsetTop, tw = on.offsetWidth, th = on.offsetHeight;
+    const ts = Math.max(0, Math.min(rail.scrollWidth - rail.clientWidth, tx - (rail.clientWidth - tw) / 2));
+    ind.style.transition = 'none';
+    ind.style.borderRadius = getComputedStyle(on).borderRadius;
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const t0 = performance.now(), D = reduce ? 0 : 420;
+    const frame = (now) => {
+      const p = D ? Math.min(1, (now - t0) / D) : 1, e = ease(p);
+      ind.style.width = (fw + (tw - fw) * e) + 'px';
+      ind.style.height = (fh + (th - fh) * e) + 'px';
+      ind.style.transform = `translate(${fx + (tx - fx) * e}px, ${fy + (ty - fy) * e}px)`;
+      rail.scrollLeft = fs + (ts - fs) * e;
+      if (p < 1) glide = requestAnimationFrame(frame);
+      else { glide = 0; clearTimeout(glideSafety); ind.style.transition = ''; }
+    };
+    glide = requestAnimationFrame(frame);
+    /* if the browser stops delivering frames (background tab), still land on
+       the right chip when the glide's time is up */
+    clearTimeout(glideSafety);
+    glideSafety = setTimeout(() => { if (glide) { cancelAnimationFrame(glide); frame(t0 + D); } }, D + 120);
+  };
+  const activate = (rail, on, animate = true) => {
+    rail.querySelectorAll('.chip').forEach((b) => b.setAttribute('aria-pressed', String(b === on)));
+    const strip = rail.scrollWidth > rail.clientWidth + 4;
+    if (strip && animate) { glideTo(rail, on); return; }
+    place(rail, on, animate);
+    /* keep the chip visible when the rail is a sideways strip (phones) */
+    if (strip) rail.scrollLeft = Math.max(0, on.offsetLeft - (rail.clientWidth - on.offsetWidth) / 2);
+  };
+  window.__catJump = (btn) => {
+    const rail = btn.closest('.ee-catrail');
+    if (!rail) return;
+    locked = true; lockedAt = Date.now(); picked = btn.dataset.cat; bumpLock();
+    activate(rail, btn);
+  };
+  /* After every render the rail is new: put the pill under the active chip. */
+  window.__catSync = () => spy(false);
+  window.addEventListener?.('resize', () => window.__catSync());
+  function spy(animate = true) {
+    raf = 0;
+    if (animate && locked) return;
+    const rail = document.querySelector('.ee-catrail');
+    if (!rail) return;
+    /* the reading line sits just under the header, and under the category
+       strip too when that strip is pinned (phones) */
+    const pinned = getComputedStyle(rail).position === 'sticky' && rail.scrollWidth > rail.clientWidth + 4;
+    /* generous margin: a tapped section scrolls to just under the header
+       (scroll-margin-top in web-layout.css) and must count as "being read" */
+    const head = (document.querySelector('.site-head')?.offsetHeight || 64) + (pinned ? rail.offsetHeight : 0) + 90;
+    const secs = [...document.querySelectorAll('.menusec')];
+    if (!secs.length) return;
+    let cur = secs[0];
+    for (const s of secs) { if (s.getBoundingClientRect().top <= head) cur = s; }
+    /* At the very bottom, the last section is the one being read. */
+    if (innerHeight + scrollY >= document.documentElement.scrollHeight - 4) cur = secs[secs.length - 1];
+    let idx = cur.id.replace('cat-', '');
+    /* A tapped section that is on screen keeps the highlight, even when the
+       page cannot scroll it all the way up (the last sections of a menu). */
+    if (picked !== null) {
+      const ps = document.getElementById(`cat-${picked}`)?.getBoundingClientRect();
+      if (ps && ps.top < innerHeight * 0.6 && ps.bottom > head - 40) idx = picked; else picked = null;
+    }
+    const on = rail.querySelector(`[data-cat="${idx}"]`);
+    if (!on) return;
+    /* same chip while scrolling: nothing to do. A sync (render, resize) always
+       re-measures, since the chip's size and place may have changed. */
+    if (animate && on.getAttribute('aria-pressed') === 'true' && rail.querySelector(':scope > .ee-cat-ind')) return;
+    activate(rail, on, animate);
+  }
+  /* a short timer rather than requestAnimationFrame: works in background tabs too */
+  window.addEventListener?.('scroll', () => { if (locked) { bumpLock(); return; } if (!raf) raf = setTimeout(spy, 80); }, { passive: true });
+}
 
 const BRAND = 'ECHO ECHO';
 const $ = (s, r = document) => r.querySelector(s);
@@ -394,23 +525,41 @@ const LocLine = () => `
   <button class="row g1 t-sm" data-act="sheet" data-sheet="location" style="font-weight:var(--w-semibold);color:var(--accent-text)">
     ${I.pin}<span>${S.destination ? esc(S.destination.name) : 'Choose your delivery spot'}</span>${I.chev}</button>`;
 
-const CafCard = (c) => `
-  <button class="cafcard ee-cafcard ${c.open || c.checking ? '' : 'closed'}${hasCafPhoto(c) ? ' has-photo' : ''}" data-act="menu" data-caf="${c.id}">
-    <div class="ee-cafcard-media">
-      ${hasCafPhoto(c) ? CafPhoto(c, { slot: 16 / 10, sizes: [100, 50, 50] })
-        : `<div class="ee-cafcard-mark" style="background:${c.heroBg}"><div class="cafmark" style="background:${c.markBg}" aria-hidden="true">${esc(c.mark)}</div></div>`}
+/* Page header card (redesign, Dec 2026), shared by every main page:
+   kicker chip, big title, one-line description, optional back button and
+   an optional right-hand slot (figures, an avatar, actions). */
+const PageHero = ({ kicker = '', kickerIco = null, title, sub = '', right = '', back = null } = {}) => `
+  <div class="pad enter"><header class="ec-hero${right ? '' : ' ec-hero-solo'}">
+    <div class="ec-hero-copy">
+      ${back ? `<button class="ec-back" data-act="go" data-route="${esc(back)}" aria-label="Back">${I.back || '←'}</button>` : ''}
+      ${kicker ? `<div class="ec-hero-kicker">${kickerIco ? Ico(kickerIco, 14) : ''}${esc(kicker)}</div>` : ''}
+      <h1 class="ec-hero-title">${esc(title)}</h1>
+      ${sub ? `<p class="ec-hero-sub">${esc(sub)}</p>` : ''}
     </div>
-    <div class="ee-cafcard-body">
-      <div class="ee-kicker">${esc(c.kind || 'Campus outlet')}</div>
-      <div class="cafcard-top">
-        <div class="grow">
-          <div class="t-h2 ee-cafname">${esc(c.name)}</div>
-          <div class="caf-status ${c.open ? 'is-open' : ''}">${esc(c.statusDetail)}</div>
-        </div>
-        ${c.checking ? '<span class="status status-checking"><i class="dot"></i>Checking</span>' : StatusPill(c.open)}
+    ${right}
+  </header></div>`;
+const HeroStat = (v, l) => `<div class="ec-stat"><div class="ec-stat-v">${v}</div><div class="ec-stat-l">${esc(l)}</div></div>`;
+
+/* Café card (redesign, Dec 2026): photo on top with a status pill over it,
+   then name, today's status, fact chips and a clear call to action. */
+const CafCard = (c) => `
+  <button class="cafcard ec-card ${c.open || c.checking ? 'is-open' : 'closed'}" data-act="menu" data-caf="${c.id}">
+    <div class="ec-media">
+      ${hasCafPhoto(c) ? CafPhoto(c, { slot: 16 / 10, sizes: [100, 50, 33] })
+        : `<div class="ec-mark" style="background:${c.heroBg}"><div class="cafmark" style="background:${c.markBg}" aria-hidden="true">${esc(c.mark)}</div></div>`}
+      <span class="ec-status ${c.open ? 'is-open' : c.checking ? 'is-checking' : ''}"><i></i>${c.checking ? 'Checking' : c.open ? 'Open now' : 'Closed'}</span>
+    </div>
+    <div class="ec-body">
+      <div class="ec-kicker">${esc(c.kind || 'Campus outlet')}</div>
+      <div class="ec-name">${esc(c.name)}</div>
+      <div class="ec-detail ${c.open ? 'is-open' : ''}">${esc(c.statusDetail)}</div>
+      <div class="ec-facts">
+        ${c.hours?.label ? `<span class="ec-fact">${Ico(I.clock, 14)}${esc(c.hours.label)}</span>` : ''}
+        ${c.prep_minutes ? `<span class="ec-fact">${Ico(I.bag, 14)}~${c.prep_minutes} min prep</span>` : ''}
+        ${c.rating.empty ? '<span class="ec-fact ec-fact-quiet">No ratings yet</span>'
+          : `<span class="ec-fact">${Ico(I.star, 14)}<b>${c.rating.text}</b>&nbsp;(${c.rating.count})</span>`}
       </div>
-      ${CafFacts(c, 'cafcard-meta')}
-      <span class="ee-seemenu" aria-hidden="true">See menu →</span>
+      <span class="ec-cta" aria-hidden="true">View menu <span class="ec-arrow">→</span></span>
     </div>
   </button>`;
 
@@ -1084,7 +1233,7 @@ function ScrHome() {
         ${browseCampus() && !browseCampus().available ? ComingSoon(browseCampus()) : `
         <div class="between">${Label(`Cafés · ${browseCampus()?.name || 'Campus'}`)}<button class="t-xs" data-act="go" data-route="cafes" style="color:var(--accent-text);font-weight:var(--w-semibold)">See all</button></div>
         ${!vs ? Loading('Loading cafés') : !vs.ok ? Problem(vs.e)
-          : cafs.length ? `<div class="cafgrid">${cafs.map(CafCard).join('')}</div>`
+          : cafs.length ? `<div class="ec-grid">${cafs.map(CafCard).join('')}</div>`
           : `<div class="empty"><div class="empty-art">${Ico(I.store, 34)}</div><div class="t-h2">No cafés yet.</div>
                <p class="t-sm muted">Outlets appear here as soon as campus admin adds them.</p></div>`}`}
       </div>`,
@@ -1147,7 +1296,7 @@ function FeaturedBlock(cafs) {
   if (!shown.length && !dishes.length) return '';
   return `<div class="stack g3 featured-block">
     ${Label(cfg.heading)}
-    ${shown.length ? `<div class="cafgrid">${shown.map(CafCard).join('')}</div>` : ''}
+    ${shown.length ? `<div class="ec-grid">${shown.map(CafCard).join('')}</div>` : ''}
     ${dishes.length ? PicksBlock(cafs, '', false) : ''}
   </div>`;
 }
@@ -1257,18 +1406,56 @@ function ScrCafes() {
   if (campus && !campus.available) {
     return `<div class="screen">${TopBar('Campus cafés')}<div class="pad stack g4 enter">${ComingSoon(campus)}</div></div>`;
   }
+  /* Redesign (Dec 2026): hero with live stats, an All / Open now filter,
+     a responsive card grid, then how campus delivery works. */
+  const filter = S.cafFilter === 'open' ? 'open' : 'all';
+  const shown = filter === 'open' ? cafs.filter((c) => c.open) : cafs;
+  const preps = cafs.map((c) => c.prep_minutes).filter(Boolean);
+  const avgPrep = preps.length ? Math.round(preps.reduce((a, b) => a + b, 0) / preps.length) : null;
+  const stat = (v, l) => `<div class="ec-stat"><div class="ec-stat-v">${v}</div><div class="ec-stat-l">${l}</div></div>`;
+  const step = (n, ico, t, d) => `<div class="ec-step"><div class="ec-step-ico">${Ico(ico, 22)}</div>
+      <div class="ec-step-n">Step ${n}</div><div class="ec-step-t">${t}</div><p class="ec-step-d">${d}</p></div>`;
   return `<div class="screen">
-    <header class="pad ee-pagehead enter">
-      <div class="ee-kicker">${esc(campus?.name || 'Campus')}${vs?.ok ? ` · ${cafs.length} café${cafs.length === 1 ? '' : 's'}` : ''}</div>
-      <h1 class="ee-display ee-display-md">Campus cafés</h1>
-      <p class="t-sm muted">${S.fulfilment === 'pickup' ? 'You pick up from the counter' : 'Delivered on campus'}${
-        !vs?.ok ? '' : vs.v.checking ? ' · Checking which are open now' : ` · ${open} of ${cafs.length} open now`}</p>
-    </header>
-    <div class="pad stack g4 enter">
+    <div class="pad enter">
+      <header class="ec-hero">
+        <div class="ec-hero-copy">
+          <div class="ec-hero-kicker">${Ico(I.pin, 14)}${esc(campus?.name || 'Campus')}</div>
+          <h1 class="ec-hero-title">Campus cafés</h1>
+          <p class="ec-hero-sub">${S.fulfilment === 'pickup' ? 'Order ahead and pick up from the counter.' : 'Order from any café on campus. A fellow student brings it to your spot.'}</p>
+        </div>
+        ${vs?.ok ? `<div class="ec-stats">
+          ${stat(cafs.length, cafs.length === 1 ? 'Café' : 'Cafés')}
+          ${stat(vs.v.checking ? '…' : open, 'Open now')}
+          ${stat(avgPrep ? `~${avgPrep}<small>min</small>` : '—', 'Avg. prep')}
+        </div>` : ''}
+      </header>
+    </div>
+    <div class="pad stack g5 enter">
+      ${vs?.ok && cafs.length ? `<div class="ec-toolbar">
+        <div class="ec-seg" role="tablist">
+          <button role="tab" aria-selected="${filter === 'all'}" data-act="caffilter" data-f="all">All cafés <span>${cafs.length}</span></button>
+          <button role="tab" aria-selected="${filter === 'open'}" data-act="caffilter" data-f="open">Open now <span>${open}</span></button>
+        </div>
+        <div class="ec-toolbar-note">${S.fulfilment === 'pickup' ? 'Self pickup' : 'Campus delivery'}</div>
+      </div>` : ''}
+      <div class="ec-layout"><div class="ec-main">
       ${!vs ? Loading('Loading cafés') : !vs.ok ? Problem(vs.e)
-        : cafs.length ? `<div class="cafgrid ee-caflist">${cafs.map(CafCard).join('')}</div>`
+        : shown.length ? `<div class="ec-grid">${shown.map(CafCard).join('')}</div>`
+        : cafs.length ? `<div class="empty"><div class="empty-art">${Ico(I.clock, 34)}</div><div class="t-h2">No café is open right now.</div>
+             <p class="t-sm muted">You can still look through every menu.</p>
+             <button class="btn btn-secondary btn-sm" data-act="caffilter" data-f="all" style="margin-top:12px">Show all cafés</button></div>`
         : `<div class="empty"><div class="empty-art">${Ico(I.store, 34)}</div><div class="t-h2">No cafés yet.</div>
              <p class="t-sm muted">Outlets appear here as soon as campus admin adds them.</p></div>`}
+      </div>
+      <section class="ec-how">
+        <div class="ec-how-head"><div class="ec-how-kicker">How it works</div><h2 class="ec-how-title">Campus food in three steps</h2></div>
+        <div class="ec-steps">
+          ${step(1, I.store, 'Pick a café', 'Browse live menus with real prices. The full total shows before you pay.')}
+          ${step(2, I.bike, 'A student brings it', 'A verified student heading your way collects it from the counter with a code.')}
+          ${step(3, I.pin, 'Get it at your spot', 'Library, hostel block or lecture hall: hand-over is confirmed with your code.')}
+        </div>
+      </section>
+      </div>
     </div>
   </div>`;
 }
@@ -2243,28 +2430,43 @@ function ScrOrders() {
   const orders = r?.ok ? r.v.orders : [];
   const active = orders.filter((o) => LIVE.includes(o.state));
   const earlier = orders.filter((o) => !LIVE.includes(o.state) && o.state !== 'draft');
+  /* Redesign (Dec 2026): header with figures, live orders, then earlier
+     orders as a grid of cards. Same data and the same tap targets. */
+  const done = orders.filter((o) => o.state === 'delivered');
+  const spent = done.reduce((s, o) => s + (o.total_paise || 0), 0);
+  const right = r?.ok ? `<div class="ec-stats">
+      ${HeroStat(orders.filter((o) => o.state !== 'draft').length, 'Orders')}
+      ${HeroStat(active.length, 'In progress')}
+      ${HeroStat(money(spent), 'Spent')}
+    </div>` : '';
   return `<div class="screen">
-    ${TopBar('Your orders')}
-    <div class="pad stack g4 enter reading" style="margin-inline:0">
+    ${PageHero({ kicker: 'Order history', kickerIco: I.receipt, title: 'Your orders', sub: 'Track what is on its way and look back at everything you have ordered.', right })}
+    <div class="pad stack g5 enter">
       ${!r ? Loading('Loading your orders') : !r.ok ? Problem(r.e) : !orders.length
-        ? `<div class="empty"><div class="empty-art">${Ico(I.receipt, 34)}</div><div class="t-h2">No orders yet.</div>
+        ? `<div class="empty ec-empty"><div class="empty-art">${Ico(I.receipt, 34)}</div><div class="t-h2">No orders yet.</div>
              <p class="t-sm muted">When you order something it will appear here.</p>
-             <button class="btn btn-secondary btn-sm" data-act="go" data-route="cafes">Browse cafés</button></div>`
-        : `${active.length ? `<div class="livegrid">${active.map(ActiveOrderCard).join('')}</div>` : ''}
-           ${earlier.length ? `${Label('Earlier')}
-           <div class="stack g2">
+             <button class="btn btn-primary btn-sm" data-act="go" data-route="cafes" style="margin-top:14px">Browse cafés</button></div>`
+        : `${active.length ? `<section class="stack g3"><div class="ec-sec-h">Live now</div><div class="livegrid">${active.map(ActiveOrderCard).join('')}</div></section>` : ''}
+           ${earlier.length ? `<section class="stack g3"><div class="ec-sec-h">Earlier <span>${earlier.length}</span></div>
+           <div class="ec-ogrid">
              ${earlier.map((o) => {
                const c = cafVM({ id: o.vendor_id, name: o.vendor_name });
-               return `<button class="tile row g3" data-act="track" data-id="${o.id}" style="width:100%;text-align:left">
-                 <div class="cafmark" style="width:38px;height:38px;border-radius:11px;font-size:.85rem;background:${c.markBg}">${esc(c.mark)}</div>
-                 <div class="grow"><div class="t-sm t-strong">${esc((o.items || []).map((i) => `${i.qty}× ${i.name}`).join(', '))}</div>
-                 <div class="t-xs muted">${esc(o.vendor_name)} · ${when(o.created_at)} · ${o.fulfilment === 'pickup' ? 'Picked up' : 'Delivery'}</div>
-                 ${o.state === 'delivered' && (!o.reviewed_vendor || (o.fulfilment === 'delivery' && o.partner_id && !o.reviewed_delivery))
-                   ? `<div class="t-xs" style="color:var(--accent-text);font-weight:var(--w-semibold);margin-top:2px">${I.star} Rate ${[!o.reviewed_vendor && 'the food', o.fulfilment === 'delivery' && o.partner_id && !o.reviewed_delivery && 'the delivery'].filter(Boolean).join(' and ')}</div>` : ''}</div>
-                 <div class="stack" style="align-items:flex-end"><span class="money t-sm">${money(o.total_paise)}</span>
-                 <span class="badge ${o.state === 'delivered' ? 'badge-open' : ['cancelled', 'refunded'].includes(o.state) ? 'badge-danger' : 'badge-ink'}" style="margin-top:3px">${esc(ORDER_LABEL[o.state] || o.state)}</span></div>
+               const tone = o.state === 'delivered' ? 'badge-open' : ['cancelled', 'refunded'].includes(o.state) ? 'badge-danger' : 'badge-ink';
+               return `<button class="ec-order" data-act="track" data-id="${o.id}">
+                 <div class="ec-order-top">
+                   <div class="cafmark" style="width:40px;height:40px;border-radius:12px;font-size:.85rem;background:${c.markBg}">${esc(c.mark)}</div>
+                   <div class="grow"><div class="ec-order-caf">${esc(o.vendor_name)}</div>
+                   <div class="ec-order-when">${when(o.created_at)} · ${o.fulfilment === 'pickup' ? 'Picked up' : 'Delivery'}</div></div>
+                   <span class="badge ${tone}">${esc(ORDER_LABEL[o.state] || o.state)}</span>
+                 </div>
+                 <div class="ec-order-items">${esc((o.items || []).map((i) => `${i.qty}× ${i.name}`).join(', '))}</div>
+                 <div class="ec-order-foot">
+                   ${o.state === 'delivered' && (!o.reviewed_vendor || (o.fulfilment === 'delivery' && o.partner_id && !o.reviewed_delivery))
+                     ? `<span class="ec-order-rate">${I.star} Rate ${[!o.reviewed_vendor && 'the food', o.fulfilment === 'delivery' && o.partner_id && !o.reviewed_delivery && 'the delivery'].filter(Boolean).join(' and ')}</span>` : '<span class="ec-order-view">View details</span>'}
+                   <span class="money ec-order-total">${money(o.total_paise)}</span>
+                 </div>
                </button>`; }).join('')}
-           </div>` : ''}`}
+           </div></section>` : ''}`}
     </div>
   </div>`;
 }
@@ -2310,29 +2512,29 @@ function ScrProfile() {
     [I.warn, 'Ask to delete my account', 'A person reviews this; some order records may have to be kept', 'data-act="askDeletion"'],
     [I.logout, 'Sign out', '', 'data-act="signout"'],
   ];
+  /* Redesign (Dec 2026): identity in the page header, the account as a grid
+     of tiles, the irreversible actions in their own group. Same actions. */
+  const tile = ([g, t, s, attrs], danger = false) => `
+    <button class="ec-tile${danger ? ' ec-tile-danger' : ''}${attrs ? '' : ' is-static'}" ${attrs}>
+      <span class="ec-tile-ico">${Ico(g, 20)}</span>
+      <span class="ec-tile-txt"><span class="ec-tile-t">${esc(t)}</span>${s ? `<span class="ec-tile-s">${esc(s)}</span>` : ''}</span>
+      ${attrs ? `<span class="ec-tile-go">${I.chev}</span>` : ''}</button>`;
+  const main = rows.slice(0, 6), support = rows.slice(6, 8), danger = rows.slice(8);
+  const right = `<div class="ec-hero-id">
+      <div class="ec-avatar">${esc(initials(u.name))}</div>
+      <span class="badge ${vBadge}"><i class="dot"></i>${esc(vTitle)}</span>
+    </div>`;
   return `<div class="screen">
-    ${TopBar('You')}
+    ${PageHero({ kicker: 'Your account', kickerIco: I.user, title: u.name || 'Unnamed', sub: u.studentEmail || u.phone || '', right })}
     <div class="pad site-split enter">
-    <div class="stack g4">
-      <div class="poster" style="padding:var(--s-5)">
-        <div class="row g3">
-          <div class="avatar avatar-lg">${esc(initials(u.name))}</div>
-          <div class="grow"><div class="t-h1">${esc(u.name || 'Unnamed')}</div>
-            <div class="t-xs code muted">${esc(u.studentEmail || u.phone || '')}</div>
-            <span class="badge ${vBadge}" style="margin-top:6px"><i class="dot"></i>${esc(vTitle)}</span></div>
-        </div>
-      </div>
+    <div class="stack g5">
       ${u.studentStatus !== 'approved' ? `<div class="campusnote">${Ico(I.shield, 18)}<p class="t-xs" style="color:var(--text-2)">${esc(vBody)}</p></div>` : ''}
-      <div class="stack g2">
-        ${Label('Account')}
-        <div class="card" style="overflow:hidden">
-          ${rows.map(([g, t, s, attrs]) => `
-            <button class="adminrow" ${attrs} style="width:100%;text-align:left">
-              ${Ico(g, 20)}
-              <div class="grow"><div class="t-sm t-strong">${esc(t)}</div>${s ? `<div class="t-xs muted">${esc(s)}</div>` : ''}</div>
-              ${attrs ? I.chev : ''}</button>`).join('')}
-        </div>
-      </div>
+      <section class="stack g3"><div class="ec-sec-h">Account</div>
+        <div class="ec-tiles">${main.map((x) => tile(x)).join('')}</div></section>
+      <section class="stack g3"><div class="ec-sec-h">Help &amp; privacy</div>
+        <div class="ec-tiles">${support.map((x) => tile(x)).join('')}</div></section>
+      <section class="stack g3"><div class="ec-sec-h">Sign out &amp; account</div>
+        <div class="ec-tiles">${danger.map((x) => tile(x, true)).join('')}</div></section>
     </div>
     <aside class="stack g4">
       ${NotificationsCard()}
@@ -2585,19 +2787,17 @@ function ScrJoin() {
   const applied = ['pending', 'approved', 'rejected', 'suspended'].includes(status);
 
   return `<div class="screen">
-    ${TopBar(`Deliver with ${BRAND}`, { back: 'profile' })}
+    ${PageHero({ kicker: 'Delivery partner programme', kickerIco: I.bike, title: 'Deliver between classes and get paid',
+      sub: 'Students on campus deliver orders from campus cafés to other students. It is flexible, it is on your own campus, and it counts every rupee you earn.',
+      right: `<div class="ec-hero-id"><span class="badge ${STATUS.badge[0]}"><i class="dot"></i>${esc(STATUS.badge[1])}</span></div>` })}
     <div class="pad site-split enter">
       <div class="stack g4">
-        <div class="poster" style="padding:var(--s-5)">
-          <div class="t-label">Delivery partner programme</div>
-          <div class="t-display" style="margin-top:6px">Deliver between classes and get paid</div>
-          <p class="t-sm" style="color:var(--text-2);margin-top:10px;max-width:46ch">Students on campus deliver orders from campus cafés to other students. It is flexible, it is on your own campus, and it counts every rupee you earn.</p>
-        </div>
-        <div class="card" style="overflow:hidden">
+        <div class="ec-sec-h">Why deliver</div>
+        <div class="ec-perks">
           ${PERKS.map(([icon, t, d]) => `
-            <div class="adminrow">${Ico(icon, 20)}
-              <div class="grow"><div class="t-sm t-strong">${esc(t)}</div>
-              <div class="t-xs muted">${esc(d)}</div></div></div>`).join('')}
+            <div class="ec-perk"><span class="ec-tile-ico">${Ico(icon, 20)}</span>
+              <div class="ec-perk-t">${esc(t)}</div>
+              <div class="ec-perk-d">${esc(d)}</div></div>`).join('')}
         </div>
       </div>
       <aside class="stack g4 first-mobile">
@@ -3183,9 +3383,23 @@ function render(fresh = false) {
   const sheetScroll = same ? document.querySelector('.sheet-body')?.scrollTop || 0 : 0;
   const scr = (ROUTES[S.route] || ScrHome)();
   const nav = NAVLESS.includes(S.route) ? '' : BottomNav();
+  const head = SiteHeader();
+  /* Keep the parts that did not change as the SAME DOM nodes: rebuilding them
+     re-decoded the logo image on every tap, and the header (logo + name)
+     visibly blinked and shifted. The whole header is kept when it is
+     identical; otherwise at least the logo lockup and the theme switch are. */
+  const oldHead = app.querySelector('.site-head');
+  const oldLockup = oldHead?.querySelector('.brand-lockup');
+  const oldSwitch = oldHead?.querySelector('.cts');
+  const oldNav = nav && app.querySelector('.bottomnav');
+  const headSame = oldHead && render._head === head;
+  const navSame = oldNav && render._nav === nav;
+  /* The tab bar is always the SAME node across pages (only which tab is
+     current changes), so its liquid bubble can slide between tabs. */
+  const navKeep = oldNav && !navSame && nav;
   app.innerHTML = `
     <div class="site${settled ? ' settled' : ''}">
-      ${SiteHeader()}
+      ${head}
       ${AnnounceBar()}
       <main class="site-main">${scr}</main>
       ${SiteFooter()}
@@ -3193,7 +3407,31 @@ function render(fresh = false) {
       ${Sheet()}
       ${S.toast ? `<div class="toast"><span>${S.toast.icon}</span>${esc(S.toast.msg)}</div>` : ''}
     </div>`;
-  window.scrollTo?.(0, keep);
+  const newHead = app.querySelector('.site-head');
+  if (headSame && newHead) newHead.replaceWith(oldHead);
+  else if (newHead) {
+    const nl = newHead.querySelector('.brand-lockup');
+    if (oldLockup && nl && nl.outerHTML === oldLockup.outerHTML) nl.replaceWith(oldLockup);
+    const ns = newHead.querySelector('.cts');
+    if (oldSwitch && ns && ns.outerHTML === oldSwitch.outerHTML) ns.replaceWith(oldSwitch);
+  }
+  if (navSame) app.querySelector('.bottomnav')?.replaceWith(oldNav);
+  else if (navKeep) {
+    const fresh = app.querySelector('.bottomnav');
+    if (fresh) {
+      const nb = [...fresh.querySelectorAll('button')], ob = [...oldNav.querySelectorAll('button')];
+      if (nb.length === ob.length) {
+        nb.forEach((b, i) => { if (b.hasAttribute('aria-current')) ob[i].setAttribute('aria-current', b.getAttribute('aria-current')); else ob[i].removeAttribute('aria-current'); });
+        fresh.replaceWith(oldNav);
+      }
+    }
+  }
+  liquidSync();
+  render._head = head; render._nav = nav;
+  /* 'instant': the page-level smooth scrolling must not animate a jump to the
+     top on every navigation, or a re-render back to where the reader was. */
+  window.scrollTo?.({ top: keep, behavior: 'instant' });
+  window.__catSync?.();
   if (same) {
     for (const el of document.querySelectorAll('.sheet, .scrim')) el.classList.add('still');
     const body = document.querySelector('.sheet-body');
@@ -3285,11 +3523,12 @@ document.addEventListener('click', async (e) => {
     case 'go': if (a.route === 'verify') drop('myverif'); go(a.route); break;
     case 'signInFor': S.auth.next = { route: a.route, params: {} }; go('ob-college'); break;
     case 'theme': toggleTheme(); break;
+    case 'caffilter': S.cafFilter = a.f === 'open' ? 'open' : 'all'; render(); break;
     case 'menu': go('menu', { caf: a.caf || S.cart[0]?.vendorId }); break;
     case 'track': go('tracking', { id: a.id }); break;
     case 'jumpcat': {
       const sec = document.getElementById(`cat-${a.cat}`);
-      t.parentElement.querySelectorAll('.chip').forEach((b) => b.setAttribute('aria-pressed', b === t));
+      window.__catJump(t);
       sec?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       break;
     }

@@ -15,15 +15,15 @@ test('a returning visitor sees the cafés at once while the server wakes, marked
     const problems = watchProblems(page);
     await page.goto('/web/#/home');
     await expect(card(page, v)).toBeVisible({ timeout: 15000 });
-    await expect(card(page, v).locator('.status-open')).toBeVisible();
+    await expect(card(page, v).locator('.ec-status.is-open')).toBeVisible();
     /* Next visit: the server is asleep. Everything it is asked takes 25 s. */
     await page.route(/\/api\/(vendors|auth\/me|auth\/status|campuses)\//, hold(25_000));
     const t = Date.now();
     await page.reload();
     await expect(card(page, v), `${viewport.width}px`).toBeVisible({ timeout: 2000 });
     expect(Date.now() - t, `${viewport.width}px: cafés shown in under 2 s`).toBeLessThan(2000);
-    await expect(card(page, v).locator('.status-checking')).toHaveText(/Checking/);
-    await expect(card(page, v).locator('.status-open, .status-closed')).toHaveCount(0);
+    await expect(card(page, v).locator('.ec-status.is-checking')).toHaveText(/Checking/);
+    await expect(card(page, v).locator('.ec-status.is-open, .ec-status.closed')).toHaveCount(0);
     await expect(page.getByText(/Loading cafés/)).toHaveCount(0);
     expect(problems.filter((p) => p.startsWith('pageerror'))).toEqual([]);
     await context.close();
@@ -40,8 +40,8 @@ test('a copy the edge kept while the server slept is shown as Checking, then the
   });
   await page.route(/\/api\/vendors\/\?.*fresh=1/, async (r) => { fresh.push(r.request().url()); await new Promise((res) => setTimeout(res, 1500)); await r.continue(); });
   await page.goto('/web/#/home');
-  await expect(card(page, v).locator('.status-checking')).toBeVisible({ timeout: 10000 });
-  await expect(card(page, v).locator('.status-open')).toBeVisible({ timeout: 10000 });
+  await expect(card(page, v).locator('.ec-status.is-checking')).toBeVisible({ timeout: 10000 });
+  await expect(card(page, v).locator('.ec-status.is-open')).toBeVisible({ timeout: 10000 });
   expect(fresh.length, 'the server itself was asked, past the edge').toBeGreaterThan(0);
 });
 
@@ -82,13 +82,13 @@ test('the wordmark is the brand face, reads ECHO ECHO, and the logo beside it is
     await expect(name).toBeVisible({ timeout: 15000 });
     await expect(name).toHaveText('ECHO ECHO');
     const look = await name.evaluate((el) => {
-      const s = getComputedStyle(el), e = getComputedStyle(el.querySelector('.brand-echo'));
-      return { family: s.fontFamily, weight: Number(s.fontWeight), size: parseFloat(s.fontSize), first: s.color, echo: e.color };
+      const s = getComputedStyle(el), f = getComputedStyle(el.querySelector('.brand-first') || el), e = getComputedStyle(el.querySelector('.brand-echo'));
+      return { family: s.fontFamily, weight: Number(s.fontWeight), size: parseFloat(s.fontSize), first: f.color, echo: e.color };
     });
-    expect(look.family).toMatch(/Bricolage Grotesque/);
-    expect(look.weight).toBeGreaterThanOrEqual(800);
-    expect(look.size, `${viewport.width}px`).toBeGreaterThanOrEqual(19);
-    expect(look.echo, 'the second ECHO is the accent').not.toBe(look.first);
+    expect(look.family).toMatch(/Fredoka|Bricolage Grotesque/);
+    expect(look.weight).toBeGreaterThanOrEqual(700);
+    expect(look.size, `${viewport.width}px`).toBeGreaterThanOrEqual(viewport.width < 430 ? 18 : 19);
+    expect(look.echo, 'the second ECHO is distinct from the first').not.toBe(look.first);
     const logoSrc = await page.locator('.brand-lockup img').first().getAttribute('src');
     expect(logoSrc).toMatch(/echoecho-logo-(320|640)\.webp$/);
   }
