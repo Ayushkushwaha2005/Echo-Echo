@@ -1,0 +1,361 @@
+/* ==========================================================================
+   ECHO ECHO — EFFECTS (shared by web, admin and shop; loaded last)
+   Interaction polish, motion and the matte-glass surfaces. Merged from
+   polish.css and glass.css (Dec 2026). Tokens live in tokens.css.
+   ========================================================================== */
+/* ==========================================================================
+   ECHO ECHO — POLISH LAYER (redesign, December 2026)
+
+   Loaded LAST by every surface (web, admin, shop). It adds interaction and
+   finish on top of the existing components: hover lift, press feedback,
+   consistent focus rings, smooth page entry, refined scrollbars, a glassy
+   sticky header. It never changes layout, markup or behaviour, and every
+   motion here is switched off for visitors who prefer reduced motion.
+   ========================================================================== */
+
+:root {
+  --e-smooth: cubic-bezier(.2,.8,.2,1);
+  --lift: translateY(-2px);
+}
+
+/* ---- Base finish --------------------------------------------------------- */
+html { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; text-rendering: optimizeLegibility; scroll-behavior: smooth; }
+body { font-feature-settings: "ss01", "cv11"; }
+::selection { background: var(--accent-soft); color: var(--text); }
+
+/* Slim, quiet scrollbars that match the theme */
+* { scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--line-strong); border-radius: 99px; border: 3px solid transparent; background-clip: content-box; }
+::-webkit-scrollbar-thumb:hover { background: var(--text-faint); background-clip: content-box; border: 3px solid transparent; }
+
+/* One focus ring everywhere, keyboard only */
+:where(a, button, [role="button"], input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: inherit;
+}
+
+/* ---- Buttons ------------------------------------------------------------- */
+.btn {
+  transition: transform var(--d-fast) var(--e-smooth), background var(--d-fast) var(--e-smooth),
+              box-shadow var(--d-base) var(--e-smooth), border-color var(--d-fast), color var(--d-fast), opacity var(--d-fast);
+  will-change: transform;
+}
+.btn-primary { background: var(--accent-grad, var(--accent)); box-shadow: var(--shadow-1); }
+@media (hover: hover) {
+  .btn-primary:hover { background: var(--accent-grad, var(--accent)); filter: brightness(1.05); box-shadow: var(--shadow-accent, var(--shadow-2)); transform: var(--lift); }
+  .btn-ink:hover { transform: var(--lift); box-shadow: var(--shadow-3); }
+  .btn-secondary:hover { background: var(--accent-faint); transform: var(--lift); box-shadow: var(--shadow-1); }
+  .btn-soft:hover { background: var(--accent-soft); filter: saturate(1.15); }
+}
+.btn:active, .btn-primary:active, .btn-secondary:active, .btn-ink:active { transform: translateY(0) scale(.97); box-shadow: var(--shadow-press); filter: none; }
+
+/* ---- Inputs -------------------------------------------------------------- */
+.input, .auth-input { transition: border-color var(--d-fast), box-shadow var(--d-base) var(--e-smooth), background var(--d-fast); }
+@media (hover: hover) { .input:hover:not(:focus), .auth-input:hover:not(:focus) { border-color: var(--line-strong); } }
+.input:focus, .auth-input:focus { box-shadow: 0 0 0 4px var(--accent-ring); border-color: var(--accent); }
+
+/* ---- Cards & tiles: gentle lift on hover where they are clickable ------- */
+.card, .tile, .cafcard, .loccard, .partner-tile, .featured-dish, .role-card, .kpi {
+  /* transform and shadow only: colours switch instantly with the theme */
+  transition: transform var(--d-base) var(--e-smooth), box-shadow var(--d-base) var(--e-smooth);
+}
+@media (hover: hover) {
+  .cafcard:hover, .loccard:hover, .partner-tile:hover, .featured-dish:hover, .role-card:hover,
+  button.card:hover, a.card:hover, button.tile:hover, a.tile:hover {
+    transform: var(--lift);
+    box-shadow: var(--shadow-3);
+    border-color: var(--line-strong);
+  }
+}
+.cafcard:active, .loccard:active, .role-card:active { transform: scale(.985); box-shadow: var(--shadow-1); }
+
+/* Photos inside cards zoom very slightly on hover */
+.cafcard-hero img, .featured-dish-img img, .item-thumb img, .thumb-photo img { transition: transform var(--d-slow) var(--e-smooth); }
+@media (hover: hover) {
+  .cafcard:hover .cafcard-hero img, .featured-dish:hover .featured-dish-img img, .item:hover .item-thumb img { transform: scale(1.05); }
+}
+
+/* ---- Chips --------------------------------------------------------------- */
+@media (hover: hover) { .chip:hover:not([aria-pressed="true"]) { border-color: var(--line-strong); background: var(--surface-2); } }
+.chip[aria-pressed="true"] { background: var(--accent); color: var(--text-on-rose); box-shadow: var(--shadow-accent, none); }
+
+/* ---- Menu items ---------------------------------------------------------- */
+.item { transition: background var(--d-fast); border-radius: var(--r-tile); }
+@media (hover: hover) { .item:hover { background: var(--surface-2); } }
+@media (hover: hover) { .item-add:hover { background: var(--accent); color: var(--text-on-rose); transform: translateX(-50%) translateY(-1px); box-shadow: var(--shadow-accent, var(--shadow-2)); } }
+.item-add { transition: transform var(--d-fast) var(--e-spring), background var(--d-fast), color var(--d-fast), box-shadow var(--d-fast); }
+.qty { box-shadow: var(--shadow-accent, none); }
+.qty button { transition: transform var(--d-fast) var(--e-spring); }
+.qty button:active { transform: scale(.82); }
+
+/* ---- Badges -------------------------------------------------------------- */
+.badge { letter-spacing: .01em; }
+.badge-open::before, .dot-live::before { animation: pulse-dot 2s var(--e-smooth) infinite; }
+@keyframes pulse-dot { 0%,100% { opacity: 1 } 50% { opacity: .45 } }
+
+/* ---- No glassmorphism anywhere: solid, flat surfaces --------------------- */
+/* (glass surfaces: see MATTE GLASS SURFACES below) */
+.site-head, .site .site-head, .webhead, .topbar { background: var(--bg); }
+.site .bottomnav { background: var(--surface); }
+.site-nav button, .site-nav a { position: relative; transition: color var(--d-fast), background var(--d-fast); border-radius: 10px; }
+@media (hover: hover) { .site-nav button:hover, .site-nav a:hover { background: var(--bg-sunken); color: var(--text); } }
+.site-nav [aria-current="page"], .site-nav [aria-pressed="true"] { color: var(--accent-text); }
+
+/* ---- Sheets, modals, toasts: softer entry -------------------------------- */
+.sheet { animation: polish-sheet var(--d-slow) var(--e-smooth) both; }
+.modal { animation: polish-pop var(--d-base) var(--e-smooth) both; }
+.toast { animation: polish-toast var(--d-base) var(--e-spring) both; }
+@keyframes polish-sheet { from { transform: translateY(24px); opacity: 0 } to { transform: none; opacity: 1 } }
+@keyframes polish-pop   { from { transform: translateY(8px) scale(.98); opacity: 0 } to { transform: none; opacity: 1 } }
+@keyframes polish-toast { from { transform: translate(-50%, 12px); opacity: 0 } to { transform: translate(-50%, 0); opacity: 1 } }
+
+/* ---- Page entry: each screen fades up as it mounts ----------------------- */
+.screen, .site-main > *, .webmain > *, .auth-card, .login-card {
+  animation: polish-enter var(--d-slow) var(--e-smooth) both;
+}
+@keyframes polish-enter { from { opacity: 0; transform: translateY(6px) } to { opacity: 1; transform: none } }
+
+/* Staggered reveal for grids of cards */
+.cafgrid > *, .grid-auto > *, .grid-kpi > *, .menugrid > *, .featured-dishes > * {
+  animation: polish-enter var(--d-slow) var(--e-smooth) both;
+}
+.cafgrid > *:nth-child(2), .grid-auto > *:nth-child(2), .grid-kpi > *:nth-child(2), .menugrid > *:nth-child(2), .featured-dishes > *:nth-child(2) { animation-delay: 40ms; }
+.cafgrid > *:nth-child(3), .grid-auto > *:nth-child(3), .grid-kpi > *:nth-child(3), .menugrid > *:nth-child(3), .featured-dishes > *:nth-child(3) { animation-delay: 80ms; }
+.cafgrid > *:nth-child(4), .grid-auto > *:nth-child(4), .grid-kpi > *:nth-child(4), .menugrid > *:nth-child(4), .featured-dishes > *:nth-child(4) { animation-delay: 120ms; }
+.cafgrid > *:nth-child(n+5), .grid-auto > *:nth-child(n+5), .grid-kpi > *:nth-child(n+5), .menugrid > *:nth-child(n+5), .featured-dishes > *:nth-child(n+5) { animation-delay: 160ms; }
+
+/* ---- Skeletons: softer shimmer ------------------------------------------- */
+.skel::after { background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--surface) 70%, transparent), transparent); animation-duration: 1.6s; }
+
+/* ---- Tables -------------------------------------------------------------- */
+.dtable tbody tr { transition: background var(--d-fast); }
+@media (hover: hover) { .dtable tbody tr:hover { background: var(--surface-2); } }
+
+/* ---- Respect reduced motion --------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 1ms !important; animation-iteration-count: 1 !important; animation-delay: 0ms !important;
+    transition-duration: 1ms !important; scroll-behavior: auto !important;
+  }
+}
+
+/* ==========================================================================
+   STUDENT SITE LAYOUT — fill the screen (redesign, December 2026)
+   Wider content column, grids that fill their row, and centred narrow
+   pages so no page leaves a big empty band on one side.
+   ========================================================================== */
+:root { --site-max: 1320px; --site-gutter: clamp(16px, 3vw, 40px); }
+.site-head-in, .site-main, .wrapmax, .site .ee-bandhero-in { max-width: var(--site-max); }
+@media (min-width: 768px) {
+  .site-head-in { padding-inline: var(--site-gutter); }
+  .site-main > .screen > .pad, .site-main > .screen > .topbar { padding-inline: var(--site-gutter); }
+}
+
+/* Café grids: as many columns as fit, and the cards stretch to fill the row */
+.site .cafgrid:not(.ee-caflist) { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)) !important; gap: var(--s-5); }
+
+/* Café list: two cards side by side on wide screens instead of one huge row */
+@media (min-width: 1100px) {
+  .site .ee-caflist { grid-template-columns: repeat(auto-fit, minmax(520px, 1fr)) !important; gap: var(--s-5); }
+  .site .ee-caflist .ee-cafcard,
+  .site .ee-caflist .ee-cafcard:nth-child(even) { grid-template-columns: 1fr 1fr; min-height: 300px; }
+  .site .ee-caflist .ee-cafcard:nth-child(even) .ee-cafcard-media { order: 0; }
+  .site .ee-caflist .ee-cafcard-body { padding: 28px; }
+  .site .ee-caflist .ee-cafname { font-size: 1.8rem; }
+}
+
+/* Narrow pages (forms, orders, verification): centre the whole page,
+   heading included, and give it a comfortable width */
+.reading { max-width: 920px; }
+.narrow  { max-width: 720px; }
+.site .screen:has(> .reading) > .topbar { max-width: 920px; margin-inline: auto; width: 100%; }
+.site .screen:has(> .narrow)  > .topbar { max-width: 720px; margin-inline: auto; width: 100%; }
+
+/* Empty states sit in a soft card so the page never looks unfinished */
+.site .empty { background: var(--surface); border: 1px dashed var(--line-strong); border-radius: var(--r-card); padding: var(--s-9) var(--s-6); }
+
+/* ==========================================================================
+   SMOOTH MOTION — clean, short, consistent
+   ========================================================================== */
+/* Café list cards also reveal one after another */
+.ee-caflist > * { animation: polish-enter var(--d-slow) var(--e-smooth) both; }
+.ee-caflist > *:nth-child(2) { animation-delay: 60ms; }
+.ee-caflist > *:nth-child(3) { animation-delay: 120ms; }
+.ee-caflist > *:nth-child(n+4) { animation-delay: 180ms; }
+
+/* List rows (profile, settings) slide a touch on hover */
+.site button.row, .site a.row, .site .tile.row { transition: transform var(--d-fast) var(--e-smooth), background var(--d-fast); }
+@media (hover: hover) { .site button.row:hover, .site a.row:hover { transform: translateX(3px); } }
+
+/* Images fade in instead of popping */
+.site img { animation: polish-img .5s var(--e-smooth) both; }
+@keyframes polish-img { from { opacity: 0 } to { opacity: 1 } }
+
+/* Arrow links nudge forward on hover */
+@media (hover: hover) { .ee-seemenu { transition: transform var(--d-fast) var(--e-smooth), background var(--d-fast); }
+  .cafcard:hover .ee-seemenu { transform: translateX(4px); } }
+
+.site .screen > .reading, .site .screen > .narrow { margin-inline: auto; }
+
+
+/* ---- Full width (Dec 2026): pages run edge to edge with a small gutter --- */
+:root { --site-max: 100%; --site-gutter: clamp(16px, 2.5vw, 48px); }
+.site-head-in, .site-main, .wrapmax, .site .ee-bandhero-in { max-width: none; width: 100%; }
+.site-main > .screen > .pad, .site-head-in { padding-inline: var(--site-gutter); }
+/* Narrow pages use the full width too: forms stay readable via their own cards */
+.reading, .narrow { max-width: none; }
+.site .screen:has(> .reading) > .topbar, .site .screen:has(> .narrow) > .topbar { max-width: none; }
+/* More café columns on very wide screens */
+@media (min-width: 1700px) { .site .ee-caflist { grid-template-columns: repeat(auto-fit, minmax(620px, 1fr)) !important; } }
+.site .cafgrid:not(.ee-caflist) { grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)) !important; }
+@media (min-width: 900px) { .site .split-main { grid-template-columns: 1fr 380px; } }
+
+
+/* ==========================================================================
+   MATTE GLASS SURFACES
+   ========================================================================== */
+/* ---- The ambient backdrop the glass sits on (fixed, behind everything) --- */
+body { background: var(--amb-base); }
+body::before {
+  content: ""; position: fixed; inset: -10%; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(40% 45% at 12% 8%,  var(--amb-1), transparent 70%),
+    radial-gradient(38% 42% at 92% 18%, var(--amb-2), transparent 70%),
+    radial-gradient(45% 40% at 70% 95%, var(--amb-3), transparent 70%),
+    radial-gradient(35% 35% at 5% 85%,  var(--amb-2), transparent 70%);
+}
+/* matte grain: very faint, so panels read as frosted rather than glossy */
+body::after {
+  content: ""; position: fixed; inset: 0; z-index: 9999; pointer-events: none; opacity: .035;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+.site, .site-main, .screen, #app { background: transparent; }
+
+/* ---- One glass recipe ---------------------------------------------------- */
+.site .card, .site .tile, .site .empty, .site .cafcard, .site .menugrid .item,
+.ec-hero, .ec-stat, .ec-step, .ec-how, .ec-tile, .ec-order, .ec-perk, .ec-card.cafcard, .ec-seg,
+.site .homehead, .site .ee-pagehead, .site .screen > .topbar, .site .ee-catrail,
+.site .role-card, .site .ee-menu-cart .card, .site .campusnote,
+.cc .card, .cc-stat, .cc-panel, .oh-stat, .oh-graph, .od-card, .pf-card, .wz-section, .cc-search, .cc .filterbar,
+.shop .card, .shop .tile {
+  background: var(--glass-fill) !important;
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-edge) !important;
+  box-shadow: var(--glass-shadow), inset 0 0 0 1px var(--glass-line);
+}
+/* Panels inside panels stay quiet: a light tint, no second blur */
+.cc .card .cc-stat, .cc .card .card, .ec-hero .ec-stat, .site .card .card, .ec-how .ec-step {
+  background: color-mix(in srgb, var(--glass-fill) 55%, transparent);
+  -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none;
+}
+.ec-layout .ec-how .ec-step { background: transparent !important; border: 0 !important; border-top: 1px solid var(--glass-line) !important; }
+
+/* Bars, menus, sheets and dialogs: denser glass so what is behind never
+   competes with what is on them */
+.site-head, .site .site-head, .site .bottomnav, .cc-rail, .cc-menu, .modal, .sheet, .toast, .cc-frame {
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+}
+.site-head, .site .site-head { background: var(--glass-fill-2); border-bottom: 1px solid var(--glass-line); }
+.site .bottomnav { background: var(--glass-fill-2); border-top: 1px solid var(--glass-line); }
+.cc-menu, .modal, .sheet { background: var(--glass-fill-2); border: 1px solid var(--glass-edge); }
+.scrim { -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+
+/* Campus Control: the frame and rail become glass over the ambient backdrop */
+.cc { background: transparent; }
+.cc-frame { background: color-mix(in srgb, var(--glass-fill) 70%, transparent); border: 1px solid var(--glass-edge); }
+.cc-rail { background: transparent; }
+@media (max-width: 1023px) {
+  .cc-frame { background: transparent !important; border: 0 !important; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .cc-rail { background: var(--glass-fill-2) !important; -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); }
+}
+.cc .dtable td, .cc .dtable th { background: transparent !important; }
+.cc-navbtn { background: transparent; }
+@media (max-width: 1023px) { .cc-navbtn { background: var(--glass-fill); border-color: var(--glass-edge) !important; } }
+.cc-navbtn[aria-current="page"] { background: var(--cc-c-btn); }
+
+/* Inputs read as solid-ish so typing is always crisp */
+.site .input, .site .auth-input, .cc .input, .cc-search input {
+  background: color-mix(in srgb, var(--surface, #fff) 85%, transparent) !important;
+}
+
+/* Lighter machines and users who ask for less motion/transparency */
+@media (prefers-reduced-transparency: reduce) {
+  .site .card, .site .tile, .ec-hero, .ec-card.cafcard, .cc .card, .cc-stat, .site-head, .cc-rail, .cc-frame {
+    -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+    background: var(--surface, #fff) !important;
+  }
+}
+
+/* Review fixes */
+.cc-navbtn[aria-current="page"], .cc-navbtn[aria-current="page"] span, .cc-navbtn[aria-current="page"] svg { color: var(--cc-c-btn-text, #fff); }
+.cc .card .cc-stat, .cc .card .card, .ec-hero .ec-stat {
+  border: 1px solid var(--glass-line) !important;
+  background: color-mix(in srgb, var(--glass-fill-2) 70%, transparent) !important;
+}
+
+/* Café counter (shop): rail and panels as glass */
+.appframe { background: transparent; }
+.appframe > .rail {
+  background: var(--glass-fill-2); border-right: 1px solid var(--glass-line);
+  -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
+}
+.appframe .webhead { background: var(--glass-fill-2); border-bottom: 1px solid var(--glass-line);
+  -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); }
+.appframe .card, .appframe .tile, .appframe .empty, .appframe .board .boardcol {
+  background: var(--glass-fill); border: 1px solid var(--glass-edge);
+  -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
+  box-shadow: var(--glass-shadow), inset 0 0 0 1px var(--glass-line); border-radius: 18px;
+}
+.appframe .webbody > .empty { margin: 24px; padding: 56px 24px; }
+.appframe .rail .railbtn[aria-current="page"], .appframe .rail [aria-current="page"] { background: var(--accent); color: var(--text-on-rose); }
+
+/* ==========================================================================
+   SMOOTH MOTION FIXES (Dec 2026)
+   ========================================================================== */
+/* A screen re-rendered after a tap (.site.settled) must not replay its
+   entrance: only a NEW screen fades in. Loading shimmer and live dots keep
+   animating. */
+.site.settled :is(.screen, .site-main > *, .cafgrid > *, .grid-auto > *, .grid-kpi > *, .menugrid > *,
+  .featured-dishes > *, .ee-caflist > *, .ec-grid > *, .ec-steps > *, .ec-stats > *, .ec-tiles > *,
+  .ec-order, .ec-perk, .auth-card, .login-card, img) { animation: none; }
+
+/* New screens: a soft fade with a short rise, the same everywhere */
+@keyframes polish-enter { from { opacity: 0; transform: translateY(8px) } to { opacity: 1; transform: none } }
+
+/* Menu categories: one pill slides behind the active chip */
+.ee-cat-ind {
+  position: absolute; left: 0; top: 0; z-index: 0; pointer-events: none;
+  border-radius: 10px; background: var(--accent); box-shadow: var(--shadow-accent, none);
+  transition: transform .38s cubic-bezier(.2,.8,.2,1), width .38s cubic-bezier(.2,.8,.2,1), height .38s cubic-bezier(.2,.8,.2,1);
+  will-change: transform;
+}
+.site .ee-catrail.has-ind .chip { position: relative; z-index: 1; transition: color .25s ease, background-color .2s ease; }
+.site .ee-catrail.has-ind .chip[aria-pressed="true"] { background: transparent; box-shadow: none; border-color: transparent; color: var(--text-on-rose); }
+.site .ee-catrail.has-ind .chip .ee-catcount { transition: background-color .25s ease, color .25s ease; }
+
+/* Light / dark switch: cross-fade the whole page instead of snapping */
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .32s; animation-timing-function: ease; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ee-cat-ind { transition: none; }
+  ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
+}
+
+/* Count badge: identical size on every chip (only colours change when a chip
+   becomes active), so switching never changes a chip's width or shifts the strip */
+@media (max-width: 1023.98px) {
+  .site .ee-catrail .ee-catcount { display: inline-block; min-width: 22px; text-align: center; padding: 1px 7px; border-radius: 99px; background: transparent; }
+  .site .ee-catrail .chip, .site .ee-catrail .chip[aria-pressed="true"] { font-weight: 600; }
+}
+.site .ee-catrail.has-ind .chip[aria-pressed="true"] .ee-catcount { color: var(--text-on-rose); background: rgba(255,255,255,.22); opacity: 1; }
+/* The active chip keeps the same weight as the others: no width change */
+
+
+/* the strip is scrolled frame-by-frame by the glide: no CSS smoothing on top */
+.site .ee-catrail { scroll-behavior: auto; overscroll-behavior-x: contain; }
+

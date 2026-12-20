@@ -1,0 +1,222 @@
+/* ==========================================================================
+   ECHO ECHO — LIQUID GLASS (phones; Dec 2026)
+
+   An iOS-style "liquid glass" layer for the student site on screens below
+   1024px. Desktop keeps the calm matte glass from effects.css.
+
+   The material is built from cheap parts only: one backdrop blur with a
+   saturation lift, a top specular edge, a thin light rim and a soft inner
+   glow, all drawn with gradients and inset shadows. Edge refraction (a real
+   lens) is added only on the tab bar, and only on capable Chromium phones
+   (html.lg-lens, set by packages/ui/liquid.js).
+
+   Tiers (set by liquid.js on <html>):
+     lg-lite   low-end phones, data saver, reduced transparency: smaller blur,
+               no lens, no grain, no glow layers
+     (default) full material
+     lg-lens   full material + refraction on the tab bar
+   ========================================================================== */
+
+@media (max-width: 1023.98px) {
+  :root {
+    --lg-blur: 16px;
+    --lg-sat: 1.8;
+    --lg-fill: rgba(255, 255, 255, .34);
+    --lg-fill-strong: rgba(255, 255, 255, .58);
+    --lg-sheen: linear-gradient(180deg, rgba(255,255,255,.55) 0%, rgba(255,255,255,.10) 42%, rgba(255,255,255,0) 60%, rgba(255,255,255,.08) 100%);
+    --lg-edge-hi: rgba(255, 255, 255, .95);
+    --lg-edge-lo: rgba(255, 255, 255, .25);
+    --lg-rim: rgba(255, 255, 255, .45);
+    --lg-glow: rgba(255, 255, 255, .55);
+    --lg-shadow: 0 10px 30px -8px rgba(23, 18, 26, .25), 0 2px 6px rgba(23, 18, 26, .08);
+    --lg-text: var(--text);
+    --lg-bubble: rgba(255, 255, 255, .62);
+  }
+  :root[data-theme="dark"] {
+    --lg-fill: rgba(40, 40, 46, .34);
+    --lg-fill-strong: rgba(30, 30, 34, .62);
+    --lg-sheen: linear-gradient(180deg, rgba(255,255,255,.20) 0%, rgba(255,255,255,.04) 42%, rgba(255,255,255,0) 60%, rgba(255,255,255,.05) 100%);
+    --lg-edge-hi: rgba(255, 255, 255, .42);
+    --lg-edge-lo: rgba(255, 255, 255, .08);
+    --lg-rim: rgba(255, 255, 255, .14);
+    --lg-glow: rgba(255, 255, 255, .14);
+    --lg-shadow: 0 12px 32px -8px rgba(0, 0, 0, .6), 0 2px 6px rgba(0, 0, 0, .35);
+    --lg-bubble: rgba(255, 255, 255, .16);
+  }
+}
+@media (max-width: 1023.98px) and (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --lg-fill: rgba(40, 40, 46, .34);
+    --lg-fill-strong: rgba(30, 30, 34, .62);
+    --lg-sheen: linear-gradient(180deg, rgba(255,255,255,.20) 0%, rgba(255,255,255,.04) 42%, rgba(255,255,255,0) 60%, rgba(255,255,255,.05) 100%);
+    --lg-edge-hi: rgba(255, 255, 255, .42);
+    --lg-edge-lo: rgba(255, 255, 255, .08);
+    --lg-rim: rgba(255, 255, 255, .14);
+    --lg-glow: rgba(255, 255, 255, .14);
+    --lg-shadow: 0 12px 32px -8px rgba(0, 0, 0, .6), 0 2px 6px rgba(0, 0, 0, .35);
+    --lg-bubble: rgba(255, 255, 255, .16);
+  }
+}
+
+@media (max-width: 1023.98px) {
+  /* ---- The material ------------------------------------------------------
+     background: tint + sheen. box-shadow: top specular edge, bottom edge,
+     rim, inner glow, drop shadow. One backdrop-filter per element. */
+  .site .site-head.lg-on, .site .bottomnav, .site .sheet, .site .toast, .site .ec-seg,
+  .site .ee-catrail, .site .cartbar {
+    background: var(--lg-sheen), var(--lg-fill) !important;
+    -webkit-backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-sat));
+    backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-sat));
+    box-shadow:
+      inset 0 1px 0 var(--lg-edge-hi),
+      inset 0 -1px 0 var(--lg-edge-lo),
+      inset 0 0 0 1px var(--lg-rim),
+      inset 0 10px 18px -14px var(--lg-glow),
+      var(--lg-shadow) !important;
+    border: 0 !important;
+  }
+
+  /* ---- Cards stop blurring on phones (the biggest cost on cheap GPUs).
+     They sit on a fixed, already-soft backdrop, so a plain translucent fill
+     looks the same; the liquid material is kept for floating controls. */
+  .site .card, .site .tile, .site .empty, .site .cafcard, .site .menugrid .item, .ec-hero, .ec-stat,
+  .ec-step, .ec-how, .ec-tile, .ec-order, .ec-perk, .ec-card.cafcard, .site .homehead, .site .ee-pagehead,
+  .site .screen > .topbar, .site .role-card, .site .campusnote, .site .ee-menu-cart .card {
+    -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+    background: color-mix(in srgb, var(--surface) 86%, transparent) !important;
+  }
+
+  /* ---- Header: clear at the top, glass once the page scrolls ------------ */
+  .site .site-head { transition: background-color .3s ease, box-shadow .3s ease; }
+  .site .site-head:not(.lg-on) {
+    background: transparent !important; box-shadow: none !important; border-color: transparent !important;
+    -webkit-backdrop-filter: none; backdrop-filter: none;
+  }
+  .site .site-head.lg-on { border-radius: 0; }
+
+  /* ---- Floating tab bar --------------------------------------------------- */
+  .site .bottomnav {
+    left: 12px; right: 12px; bottom: calc(10px + env(safe-area-inset-bottom));
+    height: 64px; padding: 0 6px !important; border-radius: 32px;
+    overflow: visible; isolation: isolate;
+    will-change: height, left, right, bottom;
+    transition: height .38s cubic-bezier(.32,.72,0,1), left .38s cubic-bezier(.32,.72,0,1),
+                right .38s cubic-bezier(.32,.72,0,1), bottom .38s cubic-bezier(.32,.72,0,1);
+  }
+  .site .navbtn {
+    position: relative; z-index: 1; height: 54px; justify-content: center; border-radius: 27px;
+    color: var(--text-2); transition: color .25s ease, transform .35s cubic-bezier(.34,1.56,.64,1);
+  }
+  .site .navbtn[aria-current="page"] { color: var(--accent-text); }
+  .site .navbtn span { transition: opacity .25s ease, max-height .35s ease; max-height: 16px; overflow: hidden; }
+  /* the liquid bubble that slides behind the current tab */
+  .lg-bubble {
+    position: absolute; z-index: 0; top: 5px; left: 0; height: 54px; border-radius: 27px; pointer-events: none;
+    background: var(--lg-bubble);
+    box-shadow: inset 0 1px 0 var(--lg-edge-hi), inset 0 0 0 1px var(--lg-rim), 0 4px 14px -6px rgba(0,0,0,.25);
+    --lg-dur: .55s;
+    --lg-ease: cubic-bezier(.26,1.22,.44,1);
+    --lg-sx: 1.15;
+    --lg-sy: .89;
+    transition: transform var(--lg-dur) var(--lg-ease), width var(--lg-dur) var(--lg-ease),
+                opacity .25s ease, height .38s cubic-bezier(.32,.72,0,1), top .38s cubic-bezier(.32,.72,0,1);
+    will-change: transform, width;
+  }
+  .lg-bubble.is-hidden, .lg-seg-bubble.is-hidden, .lg-nav-bubble.is-hidden { opacity: 0; }
+  /* a brief liquid stretch while the bubble travels */
+  .lg-bubble.is-moving, .lg-seg-bubble.is-moving, .lg-nav-bubble.is-moving { animation: lg-stretch var(--lg-dur, .55s) var(--lg-ease, cubic-bezier(.26,1.22,.44,1)); }
+  @keyframes lg-stretch { 0% { scale: 1 1 } 40% { scale: var(--lg-sx, 1.15) var(--lg-sy, .89) } 100% { scale: 1 1 } }
+  /* the centre "Ask" button: a raised drop of rose glass */
+  .site .nav-ai {
+    position: relative; z-index: 2; width: 54px; height: 54px; margin-top: 0; border: 0; border-radius: 27px;
+    background: linear-gradient(180deg, rgba(255,255,255,.35), rgba(255,255,255,0) 55%), var(--accent) !important;
+    color: var(--text-on-rose) !important;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.7), inset 0 0 0 1px rgba(255,255,255,.25),
+                0 8px 20px -6px color-mix(in srgb, var(--accent) 70%, transparent);
+    transition: transform .4s cubic-bezier(.34,1.56,.64,1), width .38s cubic-bezier(.32,.72,0,1), height .38s cubic-bezier(.32,.72,0,1);
+  }
+
+  /* Compact tab bar while scrolling down (expands again on scroll up) */
+  html.lg-compact .site .bottomnav { height: 52px; left: 36px; right: 36px; bottom: calc(8px + env(safe-area-inset-bottom)); gap: 4px; }
+  html.lg-compact .site .navbtn { height: 44px; padding: 0 4px; gap: 0; }
+  html.lg-compact .site .navbtn span { opacity: 0; max-height: 0; }
+  html.lg-compact .lg-bubble { height: 44px; top: 4px; }
+  html.lg-compact .site .nav-ai { width: 44px; height: 44px; flex-shrink: 0; }
+
+  /* Room for the floating bar at the end of every page */
+  .site .site-main { padding-bottom: 96px; }
+  .site .site-foot { padding-bottom: 104px; }
+
+  /* ---- Liquid controls ---------------------------------------------------- */
+  .site .ec-seg { border-radius: 18px; padding: 4px; }
+  .site .ec-seg button { border-radius: 14px; }
+  .site .ec-seg button[aria-selected="true"] {
+    background: var(--lg-bubble) !important;
+    box-shadow: inset 0 1px 0 var(--lg-edge-hi), inset 0 0 0 1px var(--lg-rim), 0 3px 10px -4px rgba(0,0,0,.25) !important;
+  }
+  /* category pill (menu): rose liquid with a specular top edge */
+  .ee-cat-ind {
+    background: linear-gradient(180deg, rgba(255,255,255,.38), rgba(255,255,255,0) 55%), var(--accent) !important;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.75), inset 0 0 0 1px rgba(255,255,255,.22),
+                0 6px 16px -6px color-mix(in srgb, var(--accent) 70%, transparent) !important;
+  }
+  .site .ee-catrail { border-radius: 0; }
+  .site .ee-catrail .chip:not([aria-pressed="true"]) { background: transparent !important; border-color: transparent !important; }
+
+  /* Sheets and toasts: deep glass with a big radius */
+  .site .sheet { border-radius: 30px 30px 0 0; --lg-fill: var(--lg-fill-strong); }
+  .site .toast { border-radius: 999px; color: var(--text) !important; --lg-fill: var(--lg-fill-strong); }
+
+  /* Press: a soft, springy squish (iOS-like) */
+  .site .navbtn:active, .site .chip:active, .site .ec-seg button:active, .site .btn:active, .site .nav-ai:active,
+  .site .ec-card:active, .site .ec-tile:active { transform: scale(.94); }
+  .site .btn, .site .chip, .site .ec-seg button, .site .ec-card, .site .ec-tile { transition-timing-function: cubic-bezier(.34,1.56,.64,1); }
+
+  /* ---- Lens tier: keep pure GPU blur+saturate so tab-bar animations stay 60/120fps ---- */
+  html.lg-lens .site .bottomnav {
+    -webkit-backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-sat));
+    backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-sat));
+  }
+
+  /* ---- Lite tier: everything cheaper ------------------------------------ */
+  html.lg-lite { --lg-blur: 8px; --lg-sat: 1.3; }
+  html.lg-lite .site .site-head.lg-on, html.lg-lite .site .bottomnav, html.lg-lite .site .sheet,
+  html.lg-lite .site .toast, html.lg-lite .site .ec-seg, html.lg-lite .site .ee-catrail {
+    box-shadow: inset 0 1px 0 var(--lg-edge-hi), inset 0 0 0 1px var(--lg-rim), var(--lg-shadow) !important;
+  }
+  html.lg-lite body::after { display: none; }          /* film grain overlay */
+  html.lg-lite .lg-bubble.is-moving { animation: none; }
+}
+
+/* Users who ask for less transparency get solid controls */
+@media (max-width: 1023.98px) and (prefers-reduced-transparency: reduce) {
+  .site .site-head.lg-on, .site .bottomnav, .site .sheet, .site .toast, .site .ec-seg, .site .ee-catrail {
+    -webkit-backdrop-filter: none !important; backdrop-filter: none !important; background: var(--surface) !important;
+  }
+}
+
+/* ---- Shared liquid pill for segmented controls (.ec-seg) & desktop nav (.site-nav) ---- */
+.site .ec-seg, .site .site-nav { position: relative; }
+.site .ec-seg button, .site .site-nav button { position: relative; z-index: 1; }
+.site .site-nav button { padding: 8px 12px; border-radius: 999px; }
+.site .ec-seg button[aria-selected="true"] { background: transparent !important; box-shadow: none !important; }
+.lg-seg-bubble {
+  position: absolute; z-index: 0; top: 0; left: 0; border-radius: 10px; pointer-events: none;
+  background: var(--surface);
+  box-shadow: inset 0 1px 0 var(--lg-edge-hi), var(--shadow-2);
+  --lg-dur: .55s; --lg-ease: cubic-bezier(.26,1.22,.44,1); --lg-sx: 1.14; --lg-sy: .89;
+  transition: transform var(--lg-dur) var(--lg-ease), width var(--lg-dur) var(--lg-ease), opacity .2s ease;
+  will-change: transform, width;
+}
+.site .site-nav:has(> .lg-nav-bubble) button[aria-current="page"] { border-bottom-color: transparent; }
+.lg-nav-bubble {
+  position: absolute; z-index: 0; top: 0; left: 0; border-radius: 999px; pointer-events: none;
+  background: color-mix(in srgb, var(--accent) 14%, var(--surface));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.35), inset 0 0 0 1px color-mix(in srgb, var(--accent) 26%, transparent);
+  --lg-dur: .55s; --lg-ease: cubic-bezier(.26,1.22,.44,1); --lg-sx: 1.14; --lg-sy: .89;
+  transition: transform var(--lg-dur) var(--lg-ease), width var(--lg-dur) var(--lg-ease), opacity .2s ease;
+  will-change: transform, width;
+}
+@media (max-width: 1023.98px) and (prefers-reduced-motion: reduce) {
+  .lg-bubble, .site .bottomnav, .site .navbtn, .site .nav-ai { transition: none !important; animation: none !important; }
+}

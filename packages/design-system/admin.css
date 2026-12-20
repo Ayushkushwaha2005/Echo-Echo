@@ -881,7 +881,7 @@ body { background: var(--cc-c-canvas); color: var(--cc-c-text); font-family: var
   .pf-actions .btn { flex: 1; }
 }
 .cc-search .cc-search-in { background: transparent; border: 0; }
-.role-cafe[hidden], .role-admin[hidden], .cc [hidden] { display: none !important; }
+.role-cafe[hidden], .role-admin[hidden], .cc [hidden] { display: none; }
 
 /* ---------- the notification bell ------------------------------------------------
    The pop-over is anchored to the bell (.cc-bell is its positioning
@@ -1060,4 +1060,315 @@ body { background: var(--cc-c-canvas); color: var(--cc-c-text); font-family: var
 @media (max-width: 560px) {
   .wk-row { grid-template-columns: 24px minmax(0, 1fr) auto; }
   .wk-hours { grid-column: 2 / -1; }
+}
+
+
+/* ==========================================================================
+   ROSE THEME + SMALL-SCREEN LAYOUT (merged from admin-theme.css, Dec 2026)
+   ========================================================================== */
+/* ==========================================================================
+   ECHO ECHO — CAMPUS CONTROL THEME · "Rose" (redesign, December 2026)
+
+   Replaces the earlier V5 liquid-glass layer (removed).
+   Re-points the admin token layer (--cc-c-*, admin.css) to the same rose
+   palette as the student site, on solid, flat surfaces: a professional
+   dashboard look. Presentation only; no markup or behaviour changes.
+   ========================================================================== */
+:root {
+  --cc-c-canvas: #F7F5F6;
+  --cc-c-frame: #FFFFFF;
+  --cc-c-panel: #FFFFFF;
+  --cc-c-card: #FFFFFF;
+  --cc-c-card-2: #FBFAFA;
+  --cc-c-raised: #F3F0F1;
+  --cc-c-border: #ECE7E9;
+  --cc-c-border-strong: #DCD5D8;
+  --cc-c-text: #17121A;
+  --cc-c-text-2: #433A47;
+  --cc-c-muted: #625866;
+  --cc-c-faint: #6F6573;
+  --cc-c-active-bg: #FFE9EE;
+  --cc-c-active-text: #B52F54;
+  --cc-c-marker: #D33F66;
+  --cc-c-danger: #C23B3B;  --cc-c-danger-bg: #FBE4E4;
+  --cc-c-ok: #1E7A50;      --cc-c-ok-bg: #E2F4EB;
+  --cc-c-warn: #8A5A00;    --cc-c-warn-bg: #FBEFD5;
+  --cc-c-ink: #433A47;     --cc-c-ink-bg: #F0ECEE;
+  --cc-c-btn: #D33F66;     --cc-c-btn-hover: #B52F54; --cc-c-btn-text: #FFFFFF;
+  --cc-c-input: #FFFFFF;
+  --cc-c-focus: rgba(211,63,102,.26);
+  --cc-c-shadow: 0 1px 2px rgba(23,18,26,.04), 0 8px 24px rgba(23,18,26,.06);
+  --cc-c-row-hover: none;
+  --cc-c-pinkish: #FFE9EE; --cc-c-bluish: #EEF0F6; --cc-c-lavish: #F1EEF5;
+  --cc-c-line: #D33F66;
+  --cc-c-tip: #433A47;
+  --cc-c-blob-a: transparent; --cc-c-blob-b: transparent;
+  --cc-c-scrim: rgba(23,18,26,.45);
+
+  --accent-grad: linear-gradient(135deg, #E0517A 0%, #C8385F 100%);
+  --shadow-accent: 0 6px 18px rgba(211,63,102,.26);
+  --shadow-3: 0 16px 40px rgba(23,18,26,.10), 0 3px 8px rgba(23,18,26,.05);
+
+  --font-ui: "Schibsted Grotesk", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: var(--font-ui);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --cc-c-canvas: #0F0F11;
+    --cc-c-frame: #141416;
+    --cc-c-panel: #141416;
+    --cc-c-card: #18181B;
+    --cc-c-card-2: #1F1F23;
+    --cc-c-raised: #232327;
+    --cc-c-border: #27272A;
+    --cc-c-border-strong: #3F3F46;
+    --cc-c-text: #FAFAFA;
+    --cc-c-text-2: #D4D4D8;
+    --cc-c-muted: #A1A1AA;
+    --cc-c-faint: #8A8A93;
+    --cc-c-active-bg: rgba(255,255,255,.08);
+    --cc-c-active-text: #FAFAFA;
+    --cc-c-marker: #FAFAFA;
+    --cc-c-danger: #F08585;  --cc-c-danger-bg: rgba(240,133,133,.13);
+    --cc-c-ok: #5FCB96;      --cc-c-ok-bg: rgba(95,203,150,.14);
+    --cc-c-warn: #E2B04F;    --cc-c-warn-bg: rgba(226,176,79,.14);
+    --cc-c-ink: #D4D4D8;     --cc-c-ink-bg: rgba(255,255,255,.06);
+    --cc-c-btn: #EC6A8D;     --cc-c-btn-hover: #F488A4; --cc-c-btn-text: #FFFFFF;
+    --cc-c-input: #141416;
+    --cc-c-focus: rgba(236,106,141,.34);
+    --cc-c-shadow: 0 2px 8px rgba(0,0,0,.4), 0 12px 32px rgba(0,0,0,.3);
+    --cc-c-pinkish: rgba(255,255,255,.06); --cc-c-bluish: rgba(150,160,210,.12); --cc-c-lavish: rgba(170,150,200,.12);
+    --cc-c-line: #EC6A8D;
+    --cc-c-tip: #27272A;
+    --cc-c-scrim: rgba(0,0,0,.6);
+    --accent-grad: linear-gradient(135deg, #EE7396 0%, #D4486F 100%);
+    --shadow-accent: 0 6px 20px rgba(236,106,141,.28);
+    --shadow-3: 0 16px 40px rgba(0,0,0,.55), 0 3px 10px rgba(0,0,0,.4);
+  }
+}
+:root[data-theme="dark"] {
+  --cc-c-canvas: #0F0F11;
+  --cc-c-frame: #141416;
+  --cc-c-panel: #141416;
+  --cc-c-card: #18181B;
+  --cc-c-card-2: #1F1F23;
+  --cc-c-raised: #232327;
+  --cc-c-border: #27272A;
+  --cc-c-border-strong: #3F3F46;
+  --cc-c-text: #FAFAFA;
+  --cc-c-text-2: #D4D4D8;
+  --cc-c-muted: #A1A1AA;
+  --cc-c-faint: #8A8A93;
+  --cc-c-active-bg: rgba(255,255,255,.08);
+  --cc-c-active-text: #FAFAFA;
+  --cc-c-marker: #FAFAFA;
+  --cc-c-danger: #F08585;  --cc-c-danger-bg: rgba(240,133,133,.13);
+  --cc-c-ok: #5FCB96;      --cc-c-ok-bg: rgba(95,203,150,.14);
+  --cc-c-warn: #E2B04F;    --cc-c-warn-bg: rgba(226,176,79,.14);
+  --cc-c-ink: #D4D4D8;     --cc-c-ink-bg: rgba(255,255,255,.06);
+  --cc-c-btn: #EC6A8D;     --cc-c-btn-hover: #F488A4; --cc-c-btn-text: #FFFFFF;
+  --cc-c-input: #141416;
+  --cc-c-focus: rgba(236,106,141,.34);
+  --cc-c-shadow: 0 2px 8px rgba(0,0,0,.4), 0 12px 32px rgba(0,0,0,.3);
+  --cc-c-pinkish: rgba(255,255,255,.06); --cc-c-bluish: rgba(150,160,210,.12); --cc-c-lavish: rgba(170,150,200,.12);
+  --cc-c-line: #EC6A8D;
+  --cc-c-tip: #27272A;
+  --cc-c-scrim: rgba(0,0,0,.6);
+  --accent-grad: linear-gradient(135deg, #EE7396 0%, #D4486F 100%);
+  --shadow-accent: 0 6px 20px rgba(236,106,141,.28);
+  --shadow-3: 0 16px 40px rgba(0,0,0,.55), 0 3px 10px rgba(0,0,0,.4);
+}
+
+
+
+/* ==========================================================================
+   CAMPUS CONTROL ON PHONES & TABLETS (redesign, Dec 2026)
+   Row 1: brand. Row 2: the pages as a full-width, swipeable tab strip.
+   Then a compact search + actions bar, and two-column figure cards.
+   ========================================================================== */
+@media (max-width: 1023px) {
+  .cc-rail {
+    flex-wrap: wrap; overflow: visible; gap: 10px; padding: 12px 16px 0 !important;
+    position: sticky; top: 0; z-index: 30; background: var(--cc-c-frame, var(--surface));
+  }
+  .cc-brand { flex: 1 1 auto; }
+  .cc-nav {
+    flex: 1 1 100%; order: 3; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none;
+    margin: 0 -16px; padding: 4px 16px 10px; gap: 6px;
+    mask-image: linear-gradient(to right, transparent 0, #000 16px, #000 calc(100% - 24px), transparent 100%);
+    -webkit-mask-image: linear-gradient(to right, transparent 0, #000 16px, #000 calc(100% - 24px), transparent 100%);
+  }
+  .cc-nav::-webkit-scrollbar { display: none; }
+  .cc-navgroup { gap: 6px; }
+  .cc-navbtn {
+    padding: 8px 14px; border-radius: 999px; border: 1px solid var(--cc-c-border);
+    background: var(--cc-c-card); font-size: 13px;
+  }
+  .cc-navbtn[aria-current="page"] { background: var(--cc-c-btn); color: var(--cc-c-btn-text); border-color: transparent; }
+  .cc-navbtn[aria-current="page"] svg { color: currentColor; }
+  .cc-navbtn[aria-current="page"]::before { display: none !important; }
+  .cc-main { padding: 12px 14px 24px; }
+  .cc-panel { padding: 16px 12px; }
+}
+@media (max-width: 640px) {
+  .cc-top { gap: 8px; align-items: center; }
+  .cc-search { order: 2; flex: 1 1 100%; }
+  .cc-top > *:not(.cc-search) { flex: none; }
+  .cc-top { justify-content: flex-end; }
+  .cc-title { font-size: 1.5rem !important; font-weight: 800; letter-spacing: -0.02em; }
+  /* figure cards: two per row, icon above the number */
+  .cc .grid-kpi { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px; }
+  .cc .grid-kpi .cc-stat, .cc-stat { flex-direction: column; align-items: flex-start; gap: 10px; padding: 14px; border-radius: 16px; }
+  .cc-stat-icon { width: 38px; height: 38px; border-radius: 11px; }
+  .cc-stat-value { font-size: 1.5rem; }
+}
+@media (max-width: 640px) {
+  .cc-top { flex-wrap: nowrap; }
+  .cc-search { order: 0; flex: 1 1 120px; min-width: 0; }
+  .cc-top .cc-iconbtn, .cc-top button { flex: none; }
+  .cc-profile-text { display: none; }
+}
+
+/* ==========================================================================
+   CAMPUS CONTROL ON PHONES — full pass (Dec 2026, after a page-by-page review)
+   ========================================================================== */
+@media (max-width: 1023px) {
+  /* The header row must not stretch on short pages (it did, leaving a gap) */
+  .cc-frame { grid-template-rows: auto 1fr; align-content: start; }
+  .cc-rail { align-self: start; padding: 10px 16px 0 !important; box-shadow: 0 1px 0 var(--cc-c-border); }
+  .cc-brand { min-height: 44px; }
+  .cc-brand-name { display: inline; font-size: .95rem; font-weight: 800; }
+  .cc-brand img, .cc-brand svg { width: 34px; height: 34px; }
+  /* Globe, bell, theme and profile move up into the brand row (stay pinned) */
+  .cc-top-right {
+    position: fixed; top: 14px; right: 14px; z-index: 40;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .cc-top-right .cc-iconbtn, .cc-top-right > button { width: 36px; height: 36px; }
+  .cc-profile-btn { padding: 0; }
+  .cc-top-right .cc-avatar { width: 36px; height: 36px; border-radius: 11px; }
+  .cc-live { display: none; }
+  /* Search gets the whole row under the tabs */
+  .cc-top { flex-wrap: nowrap; margin-bottom: 4px; }
+  .cc-search { flex: 1 1 100% !important; order: 0; height: 44px; border-radius: 12px; }
+  .cc-sitechip { display: none; }
+}
+
+@media (max-width: 640px) {
+  .cc-head, .cc-pagehead { gap: 10px; }
+  .cc-title { font-size: 1.6rem !important; }
+  .cc-sub, .cc-head p { font-size: 14px; line-height: 1.5; }
+
+  /* Filter tabs and page actions: one swipeable row of pills, never wrapping */
+  .cc-head-actions {
+    flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; gap: 8px;
+    margin-inline: -14px; padding: 2px 14px 6px; width: calc(100% + 28px);
+  }
+  .cc-head-actions::-webkit-scrollbar { display: none; }
+  .cc-head-actions > * { flex: none; white-space: nowrap; }
+  .cc-head-actions .btn-ghost { border: 1px solid var(--cc-c-border); border-radius: 999px; background: var(--cc-c-card); }
+  .cc-head-actions .btn-ghost[aria-pressed="true"], .cc-head-actions .btn-ghost[aria-current], .cc-head-actions .btn-ghost.is-active {
+    background: var(--cc-c-btn); color: var(--cc-c-btn-text); border-color: transparent; }
+
+  /* Panels that hold figure cards: lighter frame so cards don't nest heavily */
+  .cc .card:has(> .grid-kpi) { padding: 14px; }
+  .cc .card > .grid-kpi .cc-stat { background: var(--cc-c-card-2) !important; border-color: transparent !important; }
+  .cc .card > .between { margin-bottom: 10px; }
+  .cc-stat-label, .cc-stat .t-sm { font-size: 13px; line-height: 1.3; }
+  .cc-stat-sub, .cc-stat .t-xs { font-size: 12px; line-height: 1.35; }
+
+  /* Order History filters: a tidy form */
+  .oh-filters { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; }
+  .oh-filters > .input { width: 100%; min-width: 0; grid-column: 1 / -1; height: 44px; }
+  .oh-filters > select.input { grid-column: auto; }
+  .oh-filters > select.input:first-of-type { grid-column: 1 / -1; }
+  .oh-filters > .btn { width: 100%; height: 44px; justify-content: center; }
+  .oh-filters > .btn-secondary { background: var(--cc-c-btn); color: var(--cc-c-btn-text); border-color: transparent; }
+  .oh-dates { display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px; align-items: center; }
+
+  /* Café cards: actions as an even grid */
+  .cafe-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .cafe-actions .btn { width: 100%; justify-content: center; padding-inline: 6px; }
+
+  /* Menu Management rows: photo + name on top, actions as an even grid */
+  .cc .item { flex-wrap: wrap; gap: 10px 12px; padding: 14px 0; }
+  .cc .item > .row:last-child, .cc .item .row:has(> .btn) {
+    flex: 1 1 100%; display: grid; grid-template-columns: auto repeat(3, minmax(0, 1fr)); gap: 6px; align-items: center;
+  }
+  .cc .item .row .btn { width: 100%; justify-content: center; padding-inline: 4px; border: 1px solid var(--cc-c-border); border-radius: 10px; }
+
+  /* Tables become a stack of labelled cards (labels from admin/src/mobile.js) */
+  .cc .dtable-wrap { overflow: visible; border: 0; background: none; }
+  .cc .dtable, .cc .dtable tbody { display: block; width: 100%; min-width: 0; }
+  .cc .dtable thead { display: none; }
+  .cc .dtable tr {
+    display: block; margin-bottom: 10px; padding: 12px 14px; border-radius: 14px;
+    background: var(--cc-c-card-2); border: 1px solid var(--cc-c-border);
+  }
+  .cc .dtable td {
+    display: flex; justify-content: space-between; align-items: flex-start; gap: 12px;
+    padding: 6px 0; border: 0 !important; background: none; text-align: right; white-space: normal;
+  }
+  .cc .dtable td::before {
+    content: attr(data-label); flex: none; max-width: 45%; text-align: left;
+    font-size: 12px; font-weight: 600; color: var(--cc-c-muted);
+  }
+  .cc .dtable td:not([data-label])::before, .cc .dtable td[data-label=""]::before { display: none; }
+  .cc .dtable td:first-child { font-weight: 700; }
+  .cc .dtable td + td { border-top: 1px dashed var(--cc-c-border) !important; }
+
+  /* Team chat tabs and other underline tab rows: swipeable */
+  .oh-tabs, .cc-tabs, .tc-tabs { overflow-x: auto; scrollbar-width: none; flex-wrap: nowrap; }
+  .oh-tabs > *, .cc-tabs > *, .tc-tabs > * { flex: none; }
+
+  /* Comfortable tap targets */
+  .cc .btn-sm { min-height: 38px; }
+  .cc .card, .cc-panel { border-radius: 18px; }
+}
+@media (max-width: 1023px) {
+  .cc-brand-name { font-size: .82rem; letter-spacing: 0; }
+  .cc-top-right { gap: 4px; right: 12px; }
+  .cc-top-right .cc-iconbtn, .cc-top-right > button, .cc-top-right .cc-avatar { width: 34px !important; height: 34px !important; }
+}
+@media (max-width: 640px) {
+  .oh-filters > .input, .oh-filters > select.input { height: auto; min-height: 44px; padding-block: 10px; line-height: 1.3; }
+}
+@media (max-width: 380px) { .cc-brand-name { display: none !important; } }
+@media (max-width: 640px) {
+  /* Action rows that hold a search box or a picker wrap instead of scrolling */
+  .cc-head-actions:has(input, select) {
+    flex-wrap: wrap !important; overflow: visible; margin-inline: 0; padding: 0; width: 100%;
+  }
+  .cc-head-actions:has(input, select) > input, .cc-head-actions:has(input, select) > select,
+  .cc-head-actions:has(input, select) > .input { flex: 1 1 100%; min-width: 0; height: 44px; }
+  .cc-head-actions:has(input, select) > .btn { flex: 1 1 0; justify-content: center; min-height: 42px; }
+}
+@media (max-width: 640px) {
+  /* Rows of page actions that include a primary action: an even 2-column grid,
+     so "Publish" / "Add" is never hidden off-screen */
+  .cc-head-actions:has(.btn-primary):not(:has(input, select)) {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); overflow: visible;
+    margin-inline: 0; padding: 0; width: 100%;
+  }
+  .cc-head-actions:has(.btn-primary):not(:has(input, select)) > .btn { width: 100%; justify-content: center; min-height: 42px; }
+  /* Website Customization section tabs: swipeable pills */
+  .wz-tabs { display: flex; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; gap: 8px;
+    margin-inline: -14px; padding: 2px 14px 8px; }
+  .wz-tabs::-webkit-scrollbar { display: none; }
+  .wz-tab { flex: none; white-space: nowrap; border: 1px solid var(--cc-c-border); border-radius: 999px;
+    padding: 8px 14px; background: var(--cc-c-card); box-shadow: none !important; }
+  .wz-tab[aria-current] { background: var(--cc-c-btn); color: var(--cc-c-btn-text); border-color: transparent !important; }
+}
+@media (max-width: 640px) {
+  /* Form fields inside panels use the full width */
+  .cc-view .card .input:not([type="checkbox"]):not([type="radio"]), .cc-view .card select.input,
+  .cc-view .field .input, .cc-view label > .input { width: 100%; max-width: none; min-height: 44px; }
+  .cc-view .card > .btn-primary, .cc-view .card form > .btn-primary { width: 100%; justify-content: center; min-height: 44px; }
+}
+
+@media (max-width: 640px) {
+  .cc-view .row:has(> label.field) { flex-direction: column; align-items: stretch; gap: 10px; }
+  .cc-view .row > label.field { width: 100%; }
+  .pf-avatar .cc-avatar { width: 100%; height: 100%; font-size: 28px; }
 }

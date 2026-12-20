@@ -22,6 +22,7 @@ import { followChanges } from '../../packages/data/live.js';
 import { esc, VegMark, StatusPill, I as KIT, toggleTheme, restoreTheme } from '../../packages/ui/kit.js';
 import { campusOption } from '../../packages/ui/campus-option.js';
 import { logo, mark, lockup } from '../../brand/logo.js';
+import { dishPhoto } from '../../packages/media/photos.js';
 import { onImageError, dishImage as dishImageFor, DishTile as DishTileFor, CafPhoto, hasCafPhoto } from '../../packages/ui/photo-tiles.js';
 import { mapPointChosen, mapPointAnswered, gpsPointPlaced, spotFromPick, destinationChosen, pickerCta } from '../../packages/ui/picker-state.js';
 import { deniedHelp } from '../../packages/data/geofix.js';
@@ -30,10 +31,141 @@ import { cartAvailability } from '../../packages/ui/cafe-availability.js';
 import { otpField, otpState, otpSucceeded } from '../../packages/ui/otp-field.js';
 import { startSiteSync, applyToDocument, liveBanners, linkAttrs } from '../../packages/data/site-config.js';
 import { ThemeSwitch, bindThemeSwitch } from '../../packages/ui/theme-switch.js';
+import { initLiquid, liquidSync } from '../../packages/ui/liquid.js';
 
 restoreTheme();
 /* The light/dark switch in the header is the site's one theme control. */
 bindThemeSwitch();
+/* Phones: iOS-style liquid glass (tab bubble, scroll states, device tier). */
+initLiquid();
+
+/* Menu page: highlight the category you are reading, not only the last one
+   clicked. Runs on scroll, does nothing on pages without the category rail. */
+{
+  let raf = 0;
+  /* While a tapped category scrolls into view, the highlight stays on the
+     tapped one instead of flicking through every section passed on the way. */
+  let locked = false, unlockTimer = 0, lockedAt = 0, picked = null;
+  /* Released only once the page has stopped scrolling (no scroll for 160 ms)
+     and at least 700 ms after the tap, so a smooth scroll never lets the
+     highlight jump back mid-way, even before the scroll has started. */
+  const bumpLock = () => {
+    clearTimeout(unlockTimer);
+    const wait = Math.max(160, 700 - (Date.now() - lockedAt));
+    unlockTimer = setTimeout(() => { locked = false; spy(); }, wait);
+  };
+  /* One pill slides behind the active chip (no per-chip background jump). */
+  const place = (rail, on, animate = true) => {
+    if (!rail || !on) return;
+    let ind = rail.querySelector(':scope > .ee-cat-ind');
+    if (!ind) { ind = document.createElement('span'); ind.className = 'ee-cat-ind'; ind.setAttribute('aria-hidden', 'true'); rail.prepend(ind); animate = false; }
+    if (!animate) ind.style.transition = 'none';
+    /* the pill takes the chip's own shape, so corners always match */
+    ind.style.borderRadius = getComputedStyle(on).borderRadius;
+    ind.style.width = on.offsetWidth + 'px';
+    ind.style.height = on.offsetHeight + 'px';
+    ind.style.transform = `translate(${on.offsetLeft}px, ${on.offsetTop}px)`;
+    rail.classList.add('has-ind');
+    /* chips change size when the web font arrives or the layout changes:
+       retarget the pill. It keeps its transition, so a change during a slide
+       bends the slide smoothly instead of snapping (which looked shaky). */
+    if (!rail.__ro && typeof ResizeObserver === 'function') {
+      rail.__ro = new ResizeObserver(() => {
+        if (glide) return;   /* a glide is already heading to the right place */
+        const cur = rail.querySelector('.chip[aria-pressed="true"]');
+        const pill = rail.querySelector(':scope > .ee-cat-ind');
+        if (!cur || !pill) return;
+        pill.style.width = cur.offsetWidth + 'px'; pill.style.height = cur.offsetHeight + 'px';
+        pill.style.transform = `translate(${cur.offsetLeft}px, ${cur.offsetTop}px)`;
+      });
+      rail.querySelectorAll('.chip').forEach((c) => rail.__ro.observe(c));
+    }
+    if (!animate) { void ind.offsetWidth; ind.style.transition = ''; }
+  };
+  /* Phones: the strip scrolls sideways while the pill slides. Two separate
+     animations (CSS pill + browser smooth-scroll) have different timing and
+     made the pill wobble on screen, so one frame loop drives BOTH with the
+     same easing: the pill and the strip move as one. */
+  let glide = 0, glideSafety = 0;
+  const ease = (t) => 1 - Math.pow(1 - t, 3);
+  const glideTo = (rail, on) => {
+    const ind = rail.querySelector(':scope > .ee-cat-ind');
+    if (!ind) return place(rail, on, false);
+    cancelAnimationFrame(glide);
+    const m = new DOMMatrixReadOnly(getComputedStyle(ind).transform);
+    const fx = m.m41, fy = m.m42, fw = ind.offsetWidth, fh = ind.offsetHeight, fs = rail.scrollLeft;
+    const tx = on.offsetLeft, ty = on.offsetTop, tw = on.offsetWidth, th = on.offsetHeight;
+    const ts = Math.max(0, Math.min(rail.scrollWidth - rail.clientWidth, tx - (rail.clientWidth - tw) / 2));
+    ind.style.transition = 'none';
+    ind.style.borderRadius = getComputedStyle(on).borderRadius;
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const t0 = performance.now(), D = reduce ? 0 : 420;
+    const frame = (now) => {
+      const p = D ? Math.min(1, (now - t0) / D) : 1, e = ease(p);
+      ind.style.width = (fw + (tw - fw) * e) + 'px';
+      ind.style.height = (fh + (th - fh) * e) + 'px';
+      ind.style.transform = `translate(${fx + (tx - fx) * e}px, ${fy + (ty - fy) * e}px)`;
+      rail.scrollLeft = fs + (ts - fs) * e;
+      if (p < 1) glide = requestAnimationFrame(frame);
+      else { glide = 0; clearTimeout(glideSafety); ind.style.transition = ''; }
+    };
+    glide = requestAnimationFrame(frame);
+    /* if the browser stops delivering frames (background tab), still land on
+       the right chip when the glide's time is up */
+    clearTimeout(glideSafety);
+    glideSafety = setTimeout(() => { if (glide) { cancelAnimationFrame(glide); frame(t0 + D); } }, D + 120);
+  };
+  const activate = (rail, on, animate = true) => {
+    rail.querySelectorAll('.chip').forEach((b) => b.setAttribute('aria-pressed', String(b === on)));
+    const strip = rail.scrollWidth > rail.clientWidth + 4;
+    if (strip && animate) { glideTo(rail, on); return; }
+    place(rail, on, animate);
+    /* keep the chip visible when the rail is a sideways strip (phones) */
+    if (strip) rail.scrollLeft = Math.max(0, on.offsetLeft - (rail.clientWidth - on.offsetWidth) / 2);
+  };
+  window.__catJump = (btn) => {
+    const rail = btn.closest('.ee-catrail');
+    if (!rail) return;
+    locked = true; lockedAt = Date.now(); picked = btn.dataset.cat; bumpLock();
+    activate(rail, btn);
+  };
+  /* After every render the rail is new: put the pill under the active chip. */
+  window.__catSync = () => spy(false);
+  window.addEventListener?.('resize', () => window.__catSync());
+  function spy(animate = true) {
+    raf = 0;
+    if (animate && locked) return;
+    const rail = document.querySelector('.ee-catrail');
+    if (!rail) return;
+    /* the reading line sits just under the header, and under the category
+       strip too when that strip is pinned (phones) */
+    const pinned = getComputedStyle(rail).position === 'sticky' && rail.scrollWidth > rail.clientWidth + 4;
+    /* generous margin: a tapped section scrolls to just under the header
+       (scroll-margin-top in web-layout.css) and must count as "being read" */
+    const head = (document.querySelector('.site-head')?.offsetHeight || 64) + (pinned ? rail.offsetHeight : 0) + 90;
+    const secs = [...document.querySelectorAll('.menusec')];
+    if (!secs.length) return;
+    let cur = secs[0];
+    for (const s of secs) { if (s.getBoundingClientRect().top <= head) cur = s; }
+    /* At the very bottom, the last section is the one being read. */
+    if (innerHeight + scrollY >= document.documentElement.scrollHeight - 4) cur = secs[secs.length - 1];
+    let idx = cur.id.replace('cat-', '');
+    /* A tapped section that is on screen keeps the highlight, even when the
+       page cannot scroll it all the way up (the last sections of a menu). */
+    if (picked !== null) {
+      const ps = document.getElementById(`cat-${picked}`)?.getBoundingClientRect();
+      if (ps && ps.top < innerHeight * 0.6 && ps.bottom > head - 40) idx = picked; else picked = null;
+    }
+    const on = rail.querySelector(`[data-cat="${idx}"]`);
+    if (!on) return;
+    /* same chip while scrolling: nothing to do. A sync (render, resize) always
+       re-measures, since the chip's size and place may have changed. */
+    if (animate && on.getAttribute('aria-pressed') === 'true' && rail.querySelector(':scope > .ee-cat-ind')) return;
+    activate(rail, on, animate);
+  }
+  /* a short timer rather than requestAnimationFrame: works in background tabs too */
+  window.addEventListener?.('scroll', () => { if (locked) { bumpLock(); return; } if (!raf) raf = setTimeout(spy, 80); }, { passive: true });
+}
 
 const BRAND = 'ECHO ECHO';
 const $ = (s, r = document) => r.querySelector(s);
@@ -393,18 +525,42 @@ const LocLine = () => `
   <button class="row g1 t-sm" data-act="sheet" data-sheet="location" style="font-weight:var(--w-semibold);color:var(--accent-text)">
     ${I.pin}<span>${S.destination ? esc(S.destination.name) : 'Choose your delivery spot'}</span>${I.chev}</button>`;
 
-const CafCard = (c) => `
-  <button class="cafcard ${c.open || c.checking ? '' : 'closed'}${hasCafPhoto(c) ? ' has-photo' : ''}" data-act="menu" data-caf="${c.id}">
-    ${hasCafPhoto(c) ? CafPhoto(c) : ''}
-    <div class="cafcard-top">
-      ${hasCafPhoto(c) ? '' : `<div class="cafmark" style="background:${c.markBg}" aria-hidden="true">${esc(c.mark)}</div>`}
-      <div class="grow">
-        <div class="t-h2">${esc(c.name)}</div>
-        <div class="caf-status ${c.open ? 'is-open' : ''}">${esc(c.statusDetail)}</div>
-      </div>
-      ${c.checking ? '<span class="status status-checking"><i class="dot"></i>Checking</span>' : StatusPill(c.open)}
+/* Page header card (redesign, Dec 2026), shared by every main page:
+   kicker chip, big title, one-line description, optional back button and
+   an optional right-hand slot (figures, an avatar, actions). */
+const PageHero = ({ kicker = '', kickerIco = null, title, sub = '', right = '', back = null } = {}) => `
+  <div class="pad enter"><header class="ec-hero${right ? '' : ' ec-hero-solo'}">
+    <div class="ec-hero-copy">
+      ${back ? `<button class="ec-back" data-act="go" data-route="${esc(back)}" aria-label="Back">${I.back || '←'}</button>` : ''}
+      ${kicker ? `<div class="ec-hero-kicker">${kickerIco ? Ico(kickerIco, 14) : ''}${esc(kicker)}</div>` : ''}
+      <h1 class="ec-hero-title">${esc(title)}</h1>
+      ${sub ? `<p class="ec-hero-sub">${esc(sub)}</p>` : ''}
     </div>
-    ${CafFacts(c, 'cafcard-meta')}
+    ${right}
+  </header></div>`;
+const HeroStat = (v, l) => `<div class="ec-stat"><div class="ec-stat-v">${v}</div><div class="ec-stat-l">${esc(l)}</div></div>`;
+
+/* Café card (redesign, Dec 2026): photo on top with a status pill over it,
+   then name, today's status, fact chips and a clear call to action. */
+const CafCard = (c) => `
+  <button class="cafcard ec-card ${c.open || c.checking ? 'is-open' : 'closed'}" data-act="menu" data-caf="${c.id}">
+    <div class="ec-media">
+      ${hasCafPhoto(c) ? CafPhoto(c, { slot: 16 / 10, sizes: [100, 50, 33] })
+        : `<div class="ec-mark" style="background:${c.heroBg}"><div class="cafmark" style="background:${c.markBg}" aria-hidden="true">${esc(c.mark)}</div></div>`}
+      <span class="ec-status ${c.open ? 'is-open' : c.checking ? 'is-checking' : ''}"><i></i>${c.checking ? 'Checking' : c.open ? 'Open now' : 'Closed'}</span>
+    </div>
+    <div class="ec-body">
+      <div class="ec-kicker">${esc(c.kind || 'Campus outlet')}</div>
+      <div class="ec-name">${esc(c.name)}</div>
+      <div class="ec-detail ${c.open ? 'is-open' : ''}">${esc(c.statusDetail)}</div>
+      <div class="ec-facts">
+        ${c.hours?.label ? `<span class="ec-fact">${Ico(I.clock, 14)}${esc(c.hours.label)}</span>` : ''}
+        ${c.prep_minutes ? `<span class="ec-fact">${Ico(I.bag, 14)}~${c.prep_minutes} min prep</span>` : ''}
+        ${c.rating.empty ? '<span class="ec-fact ec-fact-quiet">No ratings yet</span>'
+          : `<span class="ec-fact">${Ico(I.star, 14)}<b>${c.rating.text}</b>&nbsp;(${c.rating.count})</span>`}
+      </div>
+      <span class="ec-cta" aria-hidden="true">View menu <span class="ec-arrow">→</span></span>
+    </div>
   </button>`;
 
 /* A café's hours, prep time and rating, the same on its card and on its
@@ -495,6 +651,48 @@ const BottomNav = () => {
   </nav>`;
 };
 
+/* ===================== redesign pieces (display only) ===================
+   The approved Chai & Clay / Night Canteen layouts. Everything they show is
+   the same live data the screens already read; the plates are the stock dish
+   photos the menus already use. */
+const plateSrc = (name) => dishPhoto(name)?.src || '';
+
+/* Featured dishes from the published settings, as picture cards. A dish is
+   shown only when its café is listed for this campus (as FeaturedBlock). */
+function PicksBlock(cafs, heading, head = true) {
+  const here = new Set(cafs.map((c) => c.id));
+  const dishes = (SITE.featuredItems || []).filter((d) => here.has(d.vendorId));
+  if (!dishes.length) return '';
+  return `<section class="ee-picks">
+    ${head ? `<div class="ee-sechead"><h2 class="ee-h2">${esc(heading || site().featured.heading)}</h2>
+      <button class="ee-link" data-act="go" data-route="cafes">All cafés →</button></div>` : ''}
+    <div class="ee-picks-row">${dishes.map((d) => {
+      const src = d.photoAsset ? assetUrl(d.photoAsset) : plateSrc(d.name);
+      return `<button class="ee-pick featured-dish" data-act="menu" data-caf="${esc(d.vendorId)}">
+        <span class="ee-pick-text">
+          <span class="ee-pick-name">${d.veg == null ? '' : VegMark(d.veg)}<span>${esc(d.name)}</span></span>
+          <span class="ee-pick-caf">${esc(d.vendorName)}${d.available ? '' : ' · Not available right now'}</span>
+          <span class="ee-pick-price money">${money(d.pricePaise)}</span>
+        </span>
+        ${src ? `<img class="ee-pick-img" src="${esc(src)}" alt="" loading="lazy" decoding="async" data-fallback="hide">` : ''}
+      </button>`; }).join('')}</div>
+  </section>`;
+}
+
+const DeliverBand = () => `<button class="ee-band" data-act="go" data-route="deliver">
+    <span class="ee-band-h">Walking past the café anyway?</span>
+    <span class="ee-band-p">Verified students earn by delivering campus orders between classes.</span>
+    <span class="ee-band-cta">Deliver with ${BRAND} →</span>
+  </button>`;
+
+/* The food collage beside the sign-in forms. */
+const AuthArt = () => `<div class="ee-auth-art" aria-hidden="true">
+    ${plateSrc('Kulhad Tea') ? `<img class="ee-auth-a" src="${esc(plateSrc('Kulhad Tea'))}" alt="" decoding="async" data-fallback="hide">` : ''}
+    ${plateSrc('Cold Coffee') ? `<img class="ee-auth-b" src="${esc(plateSrc('Cold Coffee'))}" alt="" decoding="async" loading="lazy" data-fallback="hide">` : ''}
+    ${plateSrc('Cheese Fries') ? `<img class="ee-auth-c" src="${esc(plateSrc('Cheese Fries'))}" alt="" decoding="async" loading="lazy" data-fallback="hide">` : ''}
+    <span class="ee-auth-tag">good food · better vibes</span>
+  </div>`;
+
 /* ===================== STUDENT: welcome + sign-in ======================= */
 function ScrWelcome() {
   const vs = needVendors();
@@ -507,38 +705,31 @@ function ScrWelcome() {
      "Browse cafés first" and the Cafés tab. The complete logo is in the header
      directly above, so the hero does not repeat it. The words, the image and
      the two buttons are the published website settings (Campus Control). */
-  return `<div class="screen no-nav welcome">
-    <div class="welcome-fold">
-    <div class="poster${img ? ' has-hero-img' : ''}" style="border-radius:0;display:flex;flex-direction:column;justify-content:flex-end;padding:var(--s-7) var(--s-5) var(--s-6)">
-      ${img ? `<img class="hero-img" src="${esc(img)}" alt="" decoding="async" data-fallback="hide">` : ''}
-      <div class="stack g5 enter">
-        ${h.eyebrow ? `<span class="t-label" style="color:var(--text-2)">${esc(h.eyebrow)}</span>` : ''}
-        <h1 class="t-hero">${esc(h.heading)}${h.headingAccent ? ` <span style="color:var(--accent-text)">${esc(h.headingAccent)}</span>` : ''}.</h1>
-        ${h.body ? `<p class="t-body" style="color:var(--text-2);max-width:38ch">${esc(h.body)}</p>` : ''}
-        <div class="row g2" style="flex-wrap:wrap">
-          <span class="badge badge-ink">UPES Bidholi only</span>
-          ${open === null ? '' : `<span class="badge badge-rose">${open} café${open === 1 ? '' : 's'} open now</span>`}
+  const plate = img || plateSrc('Kulhad Tea');
+  const side = plateSrc('Cold Coffee');
+  const cafs = vs?.ok && !vs.v.checking ? vs.v.vendors : [];
+  return `<div class="screen no-nav welcome ee-welcome">
+    <section class="ee-hero welcome-fold">
+      <div class="ee-hero-copy enter">
+        ${h.eyebrow ? `<span class="ee-eyebrow">${esc(h.eyebrow)}</span>` : ''}
+        <h1 class="t-hero ee-display">${esc(h.heading)}${h.headingAccent ? ` <span class="ee-accent">${esc(h.headingAccent)}</span>` : ''}.</h1>
+        ${h.body ? `<p class="ee-lede">${esc(h.body)}</p>` : ''}
+        <div class="ee-cta welcome-cta">
+          ${SiteLink(h.primaryLink, h.primaryLabel, 'btn btn-primary btn-lg ee-pill')}
+          ${f.browseFirst && h.secondaryLabel ? SiteLink(h.secondaryLink, h.secondaryLabel, 'btn btn-ghost btn-lg ee-pill ee-pill-line') : ''}
         </div>
+        <div class="ee-facts"><span>UPES Bidholi only</span>${open === null ? '' : `<span>${open} café${open === 1 ? '' : 's'} open now</span>`}</div>
+        <p class="t-xs faint">Only students with a verified university email can order here.</p>
       </div>
-    </div>
-    <div class="pad stack g3 welcome-cta" style="padding-block:var(--s-5) var(--s-6);background:var(--bg)">
-      <div class="stack g1 only-lg" style="margin-bottom:var(--s-2)">
-        <div class="t-h1">Ready to order?</div>
-        <p class="t-sm muted">Sign in with your university email, or have a look at the menus first.</p>
+      <div class="ee-hero-art" aria-hidden="true">
+        ${plate ? `<img class="ee-plate" src="${esc(plate)}" alt="" decoding="async" fetchpriority="high" data-fallback="hide">` : ''}
+        ${side ? `<img class="ee-plate-sm" src="${esc(side)}" alt="" decoding="async" loading="lazy" data-fallback="hide">` : ''}
       </div>
-      ${SiteLink(h.primaryLink, h.primaryLabel, 'btn btn-primary btn-lg btn-block')}
-      ${f.browseFirst && h.secondaryLabel ? SiteLink(h.secondaryLink, h.secondaryLabel, 'btn btn-ghost btn-block') : ''}
-      <p class="t-xs faint center">Only students with a verified university email can order here.</p>
+    </section>
+    <div class="pad ee-after">
+      ${PicksBlock(cafs)}
+      ${f.deliverPromo ? DeliverBand() : ''}
     </div>
-    </div>
-    ${f.deliverPromo ? `<div class="pad welcome-info" style="padding-bottom:var(--s-7)">
-      <button class="tile partner-tile" data-act="go" data-route="deliver">
-        ${Ico(I.bike, 20)}
-        <span class="stack g1 grow"><span class="t-h3">Deliver with ${BRAND}</span>
-          <span class="t-xs muted">Verified students can earn by delivering campus orders between classes. See how joining works.</span></span>
-        ${I.chev}
-      </button>
-    </div>` : ''}
   </div>`;
 }
 
@@ -555,8 +746,9 @@ function ScrSignin() {
       <span class="role-body">${body}</span>
       <span class="role-cta">${cta}<span class="role-arrow" aria-hidden="true">→</span></span>
     </${attrs.href ? 'a' : 'button'}>`;
-  return `<div class="screen no-nav role-screen">
-    <div class="role-wrap">
+  return `<div class="screen no-nav role-screen ee-auth">
+    ${AuthArt()}
+    <div class="role-wrap ee-auth-form">
       <div class="role-head">
         <h1 class="role-heading">Welcome to ${BRAND}</h1>
         <p class="role-sub">Choose how you want to continue.</p>
@@ -588,36 +780,32 @@ function ScrDeliver() {
     policy && policy.amountPaise === 0 ? 'No security deposit is required right now' : 'Pay the security deposit, if the policy sets one',
     'Campus admin reviews and approves your application',
     'Go online when you are free and accept the deliveries you want'];
-  return `<div class="screen">
-    ${TopBar(`Deliver with ${BRAND}`, { back: 'welcome' })}
-    <div class="pad site-split enter">
-      <div class="stack g4">
-        <div class="poster" style="padding:var(--s-5)">
-          <div class="t-label">Delivery partner programme</div>
-          <h1 class="t-display" style="margin-top:6px">Deliver between classes and get paid</h1>
-          <p class="t-sm" style="color:var(--text-2);margin-top:10px;max-width:46ch">Verified UPES students pick up orders from campus cafés and bring them to other students on campus. You go online when it suits you.</p>
+  return `<div class="screen ee-deliver">
+    <section class="ee-bandhero">
+      <div class="ee-bandhero-in enter">
+        <button class="ee-back" data-act="go" data-route="welcome" aria-label="Back">${I.back}<span>Back</span></button>
+        <div class="ee-kicker">Delivery partner programme · verified UPES students</div>
+        <h1 class="ee-display">Deliver between classes. Get paid.</h1>
+        <p class="ee-lede">Verified UPES students pick up orders from campus cafés and bring them to other students on campus. You go online when it suits you.</p>
+        <div class="ee-cta">
+          <button class="btn btn-lg ee-pill ee-pill-inv" data-act="signInFor" data-route="join">Sign in to apply</button>
         </div>
-        <div class="card" style="overflow:hidden">
-          ${PERKS.map(([icon, t, d]) => `
-            <div class="adminrow">${Ico(icon, 20)}
-              <div class="grow"><div class="t-sm t-strong">${esc(t)}</div>
-              <div class="t-xs muted">${esc(d)}</div></div></div>`).join('')}
-        </div>
-        ${policy ? `<details class="card card-pad">
-          <summary class="t-h3">Read the partner policy: earnings, payouts and deposit</summary>
-          <p class="t-xs" style="color:var(--text-2);white-space:pre-line;margin-top:var(--s-3)">${esc(policy.terms)}</p>
-        </details>` : pol && !pol.ok ? Problem(pol.e) : ''}
+        <p class="t-xs ee-bandhero-note">Applying is not joining: you deliver only once campus admin approves you.</p>
       </div>
-      <aside class="stack g4 first-mobile">
-        <div class="card card-pad stack g3">
-          ${Label('How joining works')}
-          <ol class="stack g2" style="padding-left:1.2em;margin:0">
-            ${steps.map((s) => `<li class="t-sm">${esc(s)}</li>`).join('')}
-          </ol>
-          <button class="btn btn-primary btn-lg btn-block" data-act="signInFor" data-route="join">Sign in to apply</button>
-          <p class="t-xs faint">Applying is not joining: you deliver only once campus admin approves you.</p>
-        </div>
-      </aside>
+    </section>
+    <div class="pad ee-deliver-body">
+      <h2 class="ee-h2">How joining works</h2>
+      <ol class="ee-steps">
+        ${steps.map((s, i) => `<li><span class="ee-step-n">${String(i + 1).padStart(2, '0')}</span><span class="ee-step-t">${esc(s)}</span></li>`).join('')}
+      </ol>
+      <div class="ee-perks">
+        ${PERKS.map(([icon, t, d]) => `
+          <div class="ee-perk">${Ico(icon, 20)}<div class="t-sm t-strong">${esc(t)}</div><div class="t-xs muted">${esc(d)}</div></div>`).join('')}
+      </div>
+      ${policy ? `<details class="card card-pad ee-policy">
+        <summary class="t-h3">Read the partner policy: earnings, payouts and deposit</summary>
+        <p class="t-xs" style="color:var(--text-2);white-space:pre-line;margin-top:var(--s-3)">${esc(policy.terms)}</p>
+      </details>` : pol && !pol.ok ? Problem(pol.e) : ''}
     </div>
   </div>`;
 }
@@ -704,7 +892,9 @@ const studentDomain = () => (S.providers?.student_email?.domains || ['stu.upes.a
 
 function ScrObEmail() {
   const a = S.auth;
-  return `<div class="screen no-nav narrow">
+  return `<div class="screen no-nav ee-auth">
+    ${AuthArt()}
+    <div class="ee-auth-form">
     ${TopBar('', { back: 'ob-campus' })}
     <form class="pad stack g5 enter" data-form="email" style="padding-top:var(--s-3)">
       <div class="stack g2">
@@ -733,6 +923,7 @@ function ScrObEmail() {
         </button>
         <p class="t-xs muted" style="text-align:center">Use your @${esc(studentDomain())} Microsoft account.</p>` : ''}
     </form>
+    </div>
   </div>`;
 }
 
@@ -779,7 +970,9 @@ function microsoftReturn() {
 
 function ScrObEmailCode() {
   const a = S.auth;
-  return `<div class="screen no-nav narrow">
+  return `<div class="screen no-nav ee-auth">
+    ${AuthArt()}
+    <div class="ee-auth-form">
     ${TopBar('', { back: 'ob-email' })}
     <form class="pad stack g5 enter" data-form="emailcode" style="padding-top:var(--s-3)">
       <div class="stack g2">
@@ -792,6 +985,7 @@ function ScrObEmailCode() {
       <button class="btn btn-primary btn-lg btn-block" type="submit">Verify</button>
       <button class="btn btn-ghost btn-block t-sm" type="button" data-act="resendEmail" id="resend-email" ${resendWait() ? 'disabled' : ''}>${resendLabel()}</button>
     </form>
+    </div>
   </div>`;
 }
 
@@ -1039,7 +1233,7 @@ function ScrHome() {
         ${browseCampus() && !browseCampus().available ? ComingSoon(browseCampus()) : `
         <div class="between">${Label(`Cafés · ${browseCampus()?.name || 'Campus'}`)}<button class="t-xs" data-act="go" data-route="cafes" style="color:var(--accent-text);font-weight:var(--w-semibold)">See all</button></div>
         ${!vs ? Loading('Loading cafés') : !vs.ok ? Problem(vs.e)
-          : cafs.length ? `<div class="cafgrid">${cafs.map(CafCard).join('')}</div>`
+          : cafs.length ? `<div class="ec-grid">${cafs.map(CafCard).join('')}</div>`
           : `<div class="empty"><div class="empty-art">${Ico(I.store, 34)}</div><div class="t-h2">No cafés yet.</div>
                <p class="t-sm muted">Outlets appear here as soon as campus admin adds them.</p></div>`}`}
       </div>`,
@@ -1065,16 +1259,14 @@ function ScrHome() {
        3 Nov 2026. Self pickup is still chosen where an order is placed (the
        delivery-spot sheet and checkout). The key stays in the published
        settings so older versions still validate; it simply draws nothing. */
-    deliver: () => (campusOpen() && f.deliverPromo && (!S.me?.partner || S.me.partner.status === 'left') ? `<button class="tile row g3" data-act="go" data-route="deliver" style="width:100%;text-align:left">
-        ${Ico(I.bike, 22)}<div class="grow"><div class="t-h3">Deliver with ${BRAND}</div>
-        <div class="t-xs muted">Verified students earn by delivering campus orders between classes</div></div>${I.chev}</button>` : ''),
+    deliver: () => (campusOpen() && f.deliverPromo && (!S.me?.partner || S.me.partner.status === 'left') ? DeliverBand() : ''),
   };
 
   return `<div class="screen">
     <div class="homehead">
       <div class="t-sm muted">${greet}${signedIn() ? `, ${esc(firstName())}` : ''}</div>
       <div class="homehead-row">
-        <h1 class="t-display">${esc(cfg.home.title)}</h1>
+        <h1 class="t-display ee-display ee-display-md">${esc(cfg.home.title)}</h1>
         ${signedIn()
           ? `<button class="avatar avatar-sm hide-lg" data-act="go" data-route="profile" aria-label="Profile">${esc(initials(S.me.user.name))}</button>` : ''}
       </div>
@@ -1104,16 +1296,8 @@ function FeaturedBlock(cafs) {
   if (!shown.length && !dishes.length) return '';
   return `<div class="stack g3 featured-block">
     ${Label(cfg.heading)}
-    ${shown.length ? `<div class="cafgrid">${shown.map(CafCard).join('')}</div>` : ''}
-    ${dishes.length ? `<div class="featured-dishes">${dishes.map((d) => `
-      <button class="tile featured-dish" data-act="menu" data-caf="${esc(d.vendorId)}">
-        ${d.photoAsset ? `<img class="featured-dish-img" src="${esc(assetUrl(d.photoAsset))}" alt="" loading="lazy" decoding="async" data-fallback="hide">` : ''}
-        <span class="stack g1">
-          <span class="row g2">${d.veg == null ? '' : VegMark(d.veg)}<span class="t-sm t-strong">${esc(d.name)}</span></span>
-          <span class="t-xs muted">${esc(d.vendorName)}${d.available ? '' : ' · Not available right now'}</span>
-          <span class="money t-sm">${money(d.pricePaise)}</span>
-        </span>
-      </button>`).join('')}</div>` : ''}
+    ${shown.length ? `<div class="ec-grid">${shown.map(CafCard).join('')}</div>` : ''}
+    ${dishes.length ? PicksBlock(cafs, '', false) : ''}
   </div>`;
 }
 
@@ -1222,15 +1406,56 @@ function ScrCafes() {
   if (campus && !campus.available) {
     return `<div class="screen">${TopBar('Campus cafés')}<div class="pad stack g4 enter">${ComingSoon(campus)}</div></div>`;
   }
+  /* Redesign (Dec 2026): hero with live stats, an All / Open now filter,
+     a responsive card grid, then how campus delivery works. */
+  const filter = S.cafFilter === 'open' ? 'open' : 'all';
+  const shown = filter === 'open' ? cafs.filter((c) => c.open) : cafs;
+  const preps = cafs.map((c) => c.prep_minutes).filter(Boolean);
+  const avgPrep = preps.length ? Math.round(preps.reduce((a, b) => a + b, 0) / preps.length) : null;
+  const stat = (v, l) => `<div class="ec-stat"><div class="ec-stat-v">${v}</div><div class="ec-stat-l">${l}</div></div>`;
+  const step = (n, ico, t, d) => `<div class="ec-step"><div class="ec-step-ico">${Ico(ico, 22)}</div>
+      <div class="ec-step-n">Step ${n}</div><div class="ec-step-t">${t}</div><p class="ec-step-d">${d}</p></div>`;
   return `<div class="screen">
-    ${TopBar('Campus cafés', { sub: !vs?.ok ? '' : vs.v.checking ? 'Checking which are open now' : `${open} of ${cafs.length} open now` })}
-    <div class="pad stack g4 enter">
-      <p class="t-sm muted">${esc(campus?.name || 'Campus')} · ${S.fulfilment === 'pickup' ? 'You pick up from the counter' : 'Delivered on campus'}${
-        vs?.ok ? ` · ${cafs.length} café${cafs.length === 1 ? '' : 's'}` : ''}</p>
+    <div class="pad enter">
+      <header class="ec-hero">
+        <div class="ec-hero-copy">
+          <div class="ec-hero-kicker">${Ico(I.pin, 14)}${esc(campus?.name || 'Campus')}</div>
+          <h1 class="ec-hero-title">Campus cafés</h1>
+          <p class="ec-hero-sub">${S.fulfilment === 'pickup' ? 'Order ahead and pick up from the counter.' : 'Order from any café on campus. A fellow student brings it to your spot.'}</p>
+        </div>
+        ${vs?.ok ? `<div class="ec-stats">
+          ${stat(cafs.length, cafs.length === 1 ? 'Café' : 'Cafés')}
+          ${stat(vs.v.checking ? '…' : open, 'Open now')}
+          ${stat(avgPrep ? `~${avgPrep}<small>min</small>` : '—', 'Avg. prep')}
+        </div>` : ''}
+      </header>
+    </div>
+    <div class="pad stack g5 enter">
+      ${vs?.ok && cafs.length ? `<div class="ec-toolbar">
+        <div class="ec-seg" role="tablist">
+          <button role="tab" aria-selected="${filter === 'all'}" data-act="caffilter" data-f="all">All cafés <span>${cafs.length}</span></button>
+          <button role="tab" aria-selected="${filter === 'open'}" data-act="caffilter" data-f="open">Open now <span>${open}</span></button>
+        </div>
+        <div class="ec-toolbar-note">${S.fulfilment === 'pickup' ? 'Self pickup' : 'Campus delivery'}</div>
+      </div>` : ''}
+      <div class="ec-layout"><div class="ec-main">
       ${!vs ? Loading('Loading cafés') : !vs.ok ? Problem(vs.e)
-        : cafs.length ? `<div class="cafgrid">${cafs.map(CafCard).join('')}</div>`
+        : shown.length ? `<div class="ec-grid">${shown.map(CafCard).join('')}</div>`
+        : cafs.length ? `<div class="empty"><div class="empty-art">${Ico(I.clock, 34)}</div><div class="t-h2">No café is open right now.</div>
+             <p class="t-sm muted">You can still look through every menu.</p>
+             <button class="btn btn-secondary btn-sm" data-act="caffilter" data-f="all" style="margin-top:12px">Show all cafés</button></div>`
         : `<div class="empty"><div class="empty-art">${Ico(I.store, 34)}</div><div class="t-h2">No cafés yet.</div>
              <p class="t-sm muted">Outlets appear here as soon as campus admin adds them.</p></div>`}
+      </div>
+      <section class="ec-how">
+        <div class="ec-how-head"><div class="ec-how-kicker">How it works</div><h2 class="ec-how-title">Campus food in three steps</h2></div>
+        <div class="ec-steps">
+          ${step(1, I.store, 'Pick a café', 'Browse live menus with real prices. The full total shows before you pay.')}
+          ${step(2, I.bike, 'A student brings it', 'A verified student heading your way collects it from the counter with a code.')}
+          ${step(3, I.pin, 'Get it at your spot', 'Library, hostel block or lecture hall: hand-over is confirmed with your code.')}
+        </div>
+      </section>
+      </div>
     </div>
   </div>`;
 }
@@ -1245,39 +1470,33 @@ function ScrMenu() {
   const cats = [...new Set(items.map(sectionFor))];
   const count = cartCount();
   const photo = hasCafPhoto(c);
-  return `<div class="screen">
-    <!-- The hero tint follows the theme (it is dark in dark mode), so its
-         text does too. The café's photo sits beside the words, never under
-         them, so the name and status keep full contrast. -->
-    <div class="poster hero-band${photo ? ' has-photo' : ''}" style="border-radius:0;background:${c.heroBg};color:var(--text);padding:var(--s-4) var(--s-4) var(--s-5)">
-      <div class="row g3" style="margin-bottom:var(--s-4)">
-        <button class="backbtn" data-act="go" data-route="cafes" aria-label="Back">${I.back}</button>
-      </div>
-      <div class="cafhero">
-      ${photo ? CafPhoto(c, { slot: 2, sizes: [100, 100, 45], eager: true, cls: 'cafphoto cafhero-photo' }) : ''}
-      <div class="cafhero-text">
-      <div class="row g3">
-        ${photo ? '' : `<div class="cafmark" style="background:${c.markBg}">${esc(c.mark)}</div>`}
-        <div class="grow">
-          <h1 class="t-h1">${esc(c.name)}</h1>
-          <div class="t-xs" style="color:var(--text-2)">${esc(c.kind || 'Campus outlet')}</div>
+  return `<div class="screen ee-menu">
+    <!-- The café's photo sits behind a wash of the page colour, so the name
+         and status keep full contrast in both themes. -->
+    <div class="ee-menuhero${photo ? ' has-photo' : ''}" style="--hero-tint:${c.heroBg}">
+      ${photo ? CafPhoto(c, { slot: 3, sizes: [100, 100, 100], eager: true, cls: 'cafphoto ee-menuhero-bg' }) : ''}
+      <div class="ee-menuhero-in">
+        <div class="ee-menuhero-text">
+          <button class="ee-back" data-act="go" data-route="cafes" aria-label="Back to all cafés">${I.back}<span>All cafés</span></button>
+          <div class="row g3">
+            ${photo ? '' : `<div class="cafmark" style="background:${c.markBg}">${esc(c.mark)}</div>`}
+            <div class="grow">
+              <h1 class="ee-display ee-display-md">${esc(c.name)}</h1>
+              <div class="t-xs" style="color:var(--text-2)">${esc(c.kind || 'Campus outlet')}</div>
+            </div>
+          </div>
+          <div class="cafhero-status">${StatusPill(c.open)}<span>${esc(c.statusDetail)}</span></div>
+          ${CafFacts(c, 'cafhero-facts')}
         </div>
-      </div>
-      <div class="cafhero-status">${StatusPill(c.open)}<span>${esc(c.statusDetail)}</span></div>
-      ${CafFacts(c, 'cafhero-facts')}
-      </div>
+        ${!c.open ? `<div class="campusnote ee-closednote">${Ico(I.clock, 18)}<p class="t-xs">${esc(c.name)}: ${esc(c.statusLine)}. You can look through the menu, but not order.</p></div>` : ''}
       </div>
     </div>
 
-    ${cats.length > 1 ? `<div class="chiprow" style="padding-block:var(--s-4)">
-      ${cats.map((cat, i) => `<button class="chip" data-act="jumpcat" data-cat="${i}" ${i === 0 ? 'aria-pressed="true"' : ''}>${esc(cat)}</button>`).join('')}
-    </div>` : '<div style="height:var(--s-4)"></div>'}
-
-    <div class="pad site-split">
-    <div class="stack g5">
-      ${!c.open ? `<div class="campusnote">${Ico(I.clock, 18)}<p class="t-xs" style="color:var(--text-2)">${esc(c.name)}: ${esc(c.statusLine)}. You can look through the menu, but not order.</p></div>` : ''}
-      ${c.hours?.week ? `<div class="card card-pad stack g1" aria-label="Opening hours">${Label('Hours')}
-        ${c.hours.week.map((d) => `<div class="between t-xs"><span>${esc(d.day)}</span><span class="${d.open ? '' : 'muted'}">${esc(d.open ? d.hours : 'Closed')}</span></div>`).join('')}</div>` : ''}
+    <div class="pad ee-menu-layout">
+    ${cats.length > 1 ? `<nav class="chiprow ee-catrail" aria-label="Menu sections">
+      ${cats.map((cat, i) => `<button class="chip" data-act="jumpcat" data-cat="${i}" ${i === 0 ? 'aria-pressed="true"' : ''}><span>${esc(cat)}</span><span class="ee-catcount">${items.filter((m) => sectionFor(m) === cat).length}</span></button>`).join('')}
+    </nav>` : '<div class="ee-catrail-empty"></div>'}
+    <div class="stack g5 ee-menu-main">
       ${items.length ? cats.map((cat, i) => {
         /* Every section gets the same heading, in both cafés: a real heading
            (h2) a screen reader can jump between, with how many dishes follow. */
@@ -1291,8 +1510,10 @@ function ScrMenu() {
       }).join('')
         : `<div class="empty"><div class="empty-art">${Ico(I.plate, 34)}</div><div class="t-h2">No menu published yet.</div>
              <p class="t-sm muted">${esc(c.name)} has not added any items. Check back later.</p></div>`}
+      ${c.hours?.week ? `<details class="card card-pad ee-hours" aria-label="Opening hours"><summary>${Label('Full hours')}</summary>
+        <div class="stack g1" style="margin-top:var(--s-2)">${c.hours.week.map((d) => `<div class="between t-xs"><span>${esc(d.day)}</span><span class="${d.open ? '' : 'muted'}">${esc(d.open ? d.hours : 'Closed')}</span></div>`).join('')}</div></details>` : ''}
     </div>
-    <aside class="only-lg">${CartSummary()}</aside>
+    <aside class="only-lg ee-menu-cart">${CartSummary()}</aside>
     </div>
 
     ${count ? CartBar() : ''}
@@ -1317,8 +1538,11 @@ function ScrCart() {
   const vendorName = S.cart[0].vendorName;
   const avail = cartAvailability(cartCafe());
   return `<div class="screen">
-    ${TopBar('Your cart', { back: { act: 'menu', route: 'menu' }, sub: vendorName })}
-    <div class="pad site-split enter">
+    <header class="pad ee-pagehead ee-pagehead-sm">
+      <button class="ee-back" data-act="menu" data-route="menu" aria-label="Back">${I.back}<span>Back to ${esc(vendorName)}</span></button>
+      <h1 class="ee-display ee-display-md">${S.fulfilment === 'delivery' ? 'Where should it find you?' : 'Your cart'}</h1>
+    </header>
+    <div class="pad site-split ee-ticket-split enter">
     <div class="stack g4">
       ${CartClosedNotice(avail)}
       <div class="card card-pad stack g3">
@@ -1351,7 +1575,7 @@ function ScrCart() {
 
       ${FulfilTile(vendorName, 'Change')}
     </div>
-    <aside class="stack g4">
+    <aside class="stack g4 ee-ticket">
       ${Bill()}
       <div class="actionbar">
         <button class="btn btn-primary btn-lg btn-block" data-act="go" data-route="checkout"
@@ -1416,8 +1640,10 @@ const Bill = () => {
   const platformFee = f ? f.platformFeeFlatPaise : null;
   const total = f ? sub2 + (platformFee || 0) + deliveryFee : null;
   return `
-  <div class="card card-pad stack g2">
-    ${Label('Bill')}
+  <div class="card card-pad stack g2 ee-bill">
+    <div class="between"><span class="ee-ticket-h">Your ticket</span>${S.cart[0] ? `<span class="t-xs ee-ticket-sub">${esc(S.cart[0].vendorName)}</span>` : ''}</div>
+    ${S.cart.map((l) => `<div class="between t-sm ee-ticket-line"><span>${l.qty} × ${esc(l.name)}</span><span class="money t-sm">${money(l.pricePaise * l.qty)}</span></div>`).join('')}
+    <hr class="dashline" style="margin-block:4px">
     <div class="between t-sm"><span class="muted">Food</span><span class="money t-sm">${money(sub2)}</span></div>
     ${platformFee === null ? '' : `
       <div class="between t-sm"><span class="muted">Platform fee</span><span class="money t-sm">${money(platformFee)}</span></div>
@@ -1632,8 +1858,11 @@ function ScrCheckout() {
      still asks the live on-campus check when the campus requires it. */
   const needsLocation = S.fulfilment === 'pickup' && S.me?.location?.required && !S.me?.location?.confirmed;
   return `<div class="screen">
-    ${TopBar('Confirm & pay', { back: 'cart' })}
-    <div class="pad site-split enter">
+    <header class="pad ee-pagehead ee-pagehead-sm">
+      <button class="ee-back" data-act="go" data-route="cart" aria-label="Back">${I.back}<span>Back to cart</span></button>
+      <h1 class="ee-display ee-display-md">Confirm &amp; pay</h1>
+    </header>
+    <div class="pad site-split ee-ticket-split enter">
     <div class="stack g4">
       <div class="card card-pad stack g3">
         <div class="between">${Label('Your order')}<span class="badge badge-rose">${esc(vendorName)}</span></div>
@@ -1678,7 +1907,7 @@ function ScrCheckout() {
             S.me?.verificationStatus?.nextStep || 'Only verified students can place orders. Verify with your university student email from the You tab.') : ''}
       </div>
     </div>
-    <aside class="stack g4">
+    <aside class="stack g4 ee-ticket">
       ${Bill()}
       <div class="actionbar">
         ${CartClosedNotice(avail)}
@@ -2077,7 +2306,7 @@ function ScrTracking() {
       <div class="between">
         <div class="stack">
           ${Label(pickup ? 'Self pickup' : 'Campus delivery')}
-          <div class="t-h1">${esc(stages[Math.max(stage, 0)][1])}</div>
+          <div class="t-h1 ee-display ee-display-md">${esc(stages[Math.max(stage, 0)][1])}</div>
         </div>
         <span class="badge ${done ? 'badge-open' : 'badge-rose'}"><i class="dot ${done ? '' : 'dot-live'}"></i>${esc(ORDER_LABEL[o.state])}</span>
       </div>
@@ -2105,7 +2334,7 @@ function ScrTracking() {
 
   return `<div class="screen">
     ${TopBar(`Order #${o.code}`, { back: 'orders', sub: `${vendorName}${vendorName ? ' · ' : ''}${pickup ? 'Self pickup' : 'Campus delivery'}` })}
-    <div class="pad site-split enter">
+    <div class="pad site-split ee-track enter">
     <div class="stack g4">
       ${headline}
 
@@ -2201,28 +2430,43 @@ function ScrOrders() {
   const orders = r?.ok ? r.v.orders : [];
   const active = orders.filter((o) => LIVE.includes(o.state));
   const earlier = orders.filter((o) => !LIVE.includes(o.state) && o.state !== 'draft');
+  /* Redesign (Dec 2026): header with figures, live orders, then earlier
+     orders as a grid of cards. Same data and the same tap targets. */
+  const done = orders.filter((o) => o.state === 'delivered');
+  const spent = done.reduce((s, o) => s + (o.total_paise || 0), 0);
+  const right = r?.ok ? `<div class="ec-stats">
+      ${HeroStat(orders.filter((o) => o.state !== 'draft').length, 'Orders')}
+      ${HeroStat(active.length, 'In progress')}
+      ${HeroStat(money(spent), 'Spent')}
+    </div>` : '';
   return `<div class="screen">
-    ${TopBar('Your orders')}
-    <div class="pad stack g4 enter reading" style="margin-inline:0">
+    ${PageHero({ kicker: 'Order history', kickerIco: I.receipt, title: 'Your orders', sub: 'Track what is on its way and look back at everything you have ordered.', right })}
+    <div class="pad stack g5 enter">
       ${!r ? Loading('Loading your orders') : !r.ok ? Problem(r.e) : !orders.length
-        ? `<div class="empty"><div class="empty-art">${Ico(I.receipt, 34)}</div><div class="t-h2">No orders yet.</div>
+        ? `<div class="empty ec-empty"><div class="empty-art">${Ico(I.receipt, 34)}</div><div class="t-h2">No orders yet.</div>
              <p class="t-sm muted">When you order something it will appear here.</p>
-             <button class="btn btn-secondary btn-sm" data-act="go" data-route="cafes">Browse cafés</button></div>`
-        : `${active.length ? `<div class="livegrid">${active.map(ActiveOrderCard).join('')}</div>` : ''}
-           ${earlier.length ? `${Label('Earlier')}
-           <div class="stack g2">
+             <button class="btn btn-primary btn-sm" data-act="go" data-route="cafes" style="margin-top:14px">Browse cafés</button></div>`
+        : `${active.length ? `<section class="stack g3"><div class="ec-sec-h">Live now</div><div class="livegrid">${active.map(ActiveOrderCard).join('')}</div></section>` : ''}
+           ${earlier.length ? `<section class="stack g3"><div class="ec-sec-h">Earlier <span>${earlier.length}</span></div>
+           <div class="ec-ogrid">
              ${earlier.map((o) => {
                const c = cafVM({ id: o.vendor_id, name: o.vendor_name });
-               return `<button class="tile row g3" data-act="track" data-id="${o.id}" style="width:100%;text-align:left">
-                 <div class="cafmark" style="width:38px;height:38px;border-radius:11px;font-size:.85rem;background:${c.markBg}">${esc(c.mark)}</div>
-                 <div class="grow"><div class="t-sm t-strong">${esc((o.items || []).map((i) => `${i.qty}× ${i.name}`).join(', '))}</div>
-                 <div class="t-xs muted">${esc(o.vendor_name)} · ${when(o.created_at)} · ${o.fulfilment === 'pickup' ? 'Picked up' : 'Delivery'}</div>
-                 ${o.state === 'delivered' && (!o.reviewed_vendor || (o.fulfilment === 'delivery' && o.partner_id && !o.reviewed_delivery))
-                   ? `<div class="t-xs" style="color:var(--accent-text);font-weight:var(--w-semibold);margin-top:2px">${I.star} Rate ${[!o.reviewed_vendor && 'the food', o.fulfilment === 'delivery' && o.partner_id && !o.reviewed_delivery && 'the delivery'].filter(Boolean).join(' and ')}</div>` : ''}</div>
-                 <div class="stack" style="align-items:flex-end"><span class="money t-sm">${money(o.total_paise)}</span>
-                 <span class="badge ${o.state === 'delivered' ? 'badge-open' : ['cancelled', 'refunded'].includes(o.state) ? 'badge-danger' : 'badge-ink'}" style="margin-top:3px">${esc(ORDER_LABEL[o.state] || o.state)}</span></div>
+               const tone = o.state === 'delivered' ? 'badge-open' : ['cancelled', 'refunded'].includes(o.state) ? 'badge-danger' : 'badge-ink';
+               return `<button class="ec-order" data-act="track" data-id="${o.id}">
+                 <div class="ec-order-top">
+                   <div class="cafmark" style="width:40px;height:40px;border-radius:12px;font-size:.85rem;background:${c.markBg}">${esc(c.mark)}</div>
+                   <div class="grow"><div class="ec-order-caf">${esc(o.vendor_name)}</div>
+                   <div class="ec-order-when">${when(o.created_at)} · ${o.fulfilment === 'pickup' ? 'Picked up' : 'Delivery'}</div></div>
+                   <span class="badge ${tone}">${esc(ORDER_LABEL[o.state] || o.state)}</span>
+                 </div>
+                 <div class="ec-order-items">${esc((o.items || []).map((i) => `${i.qty}× ${i.name}`).join(', '))}</div>
+                 <div class="ec-order-foot">
+                   ${o.state === 'delivered' && (!o.reviewed_vendor || (o.fulfilment === 'delivery' && o.partner_id && !o.reviewed_delivery))
+                     ? `<span class="ec-order-rate">${I.star} Rate ${[!o.reviewed_vendor && 'the food', o.fulfilment === 'delivery' && o.partner_id && !o.reviewed_delivery && 'the delivery'].filter(Boolean).join(' and ')}</span>` : '<span class="ec-order-view">View details</span>'}
+                   <span class="money ec-order-total">${money(o.total_paise)}</span>
+                 </div>
                </button>`; }).join('')}
-           </div>` : ''}`}
+           </div></section>` : ''}`}
     </div>
   </div>`;
 }
@@ -2268,29 +2512,29 @@ function ScrProfile() {
     [I.warn, 'Ask to delete my account', 'A person reviews this; some order records may have to be kept', 'data-act="askDeletion"'],
     [I.logout, 'Sign out', '', 'data-act="signout"'],
   ];
+  /* Redesign (Dec 2026): identity in the page header, the account as a grid
+     of tiles, the irreversible actions in their own group. Same actions. */
+  const tile = ([g, t, s, attrs], danger = false) => `
+    <button class="ec-tile${danger ? ' ec-tile-danger' : ''}${attrs ? '' : ' is-static'}" ${attrs}>
+      <span class="ec-tile-ico">${Ico(g, 20)}</span>
+      <span class="ec-tile-txt"><span class="ec-tile-t">${esc(t)}</span>${s ? `<span class="ec-tile-s">${esc(s)}</span>` : ''}</span>
+      ${attrs ? `<span class="ec-tile-go">${I.chev}</span>` : ''}</button>`;
+  const main = rows.slice(0, 6), support = rows.slice(6, 8), danger = rows.slice(8);
+  const right = `<div class="ec-hero-id">
+      <div class="ec-avatar">${esc(initials(u.name))}</div>
+      <span class="badge ${vBadge}"><i class="dot"></i>${esc(vTitle)}</span>
+    </div>`;
   return `<div class="screen">
-    ${TopBar('You')}
+    ${PageHero({ kicker: 'Your account', kickerIco: I.user, title: u.name || 'Unnamed', sub: u.studentEmail || u.phone || '', right })}
     <div class="pad site-split enter">
-    <div class="stack g4">
-      <div class="poster" style="padding:var(--s-5)">
-        <div class="row g3">
-          <div class="avatar avatar-lg">${esc(initials(u.name))}</div>
-          <div class="grow"><div class="t-h1">${esc(u.name || 'Unnamed')}</div>
-            <div class="t-xs code muted">${esc(u.studentEmail || u.phone || '')}</div>
-            <span class="badge ${vBadge}" style="margin-top:6px"><i class="dot"></i>${esc(vTitle)}</span></div>
-        </div>
-      </div>
+    <div class="stack g5">
       ${u.studentStatus !== 'approved' ? `<div class="campusnote">${Ico(I.shield, 18)}<p class="t-xs" style="color:var(--text-2)">${esc(vBody)}</p></div>` : ''}
-      <div class="stack g2">
-        ${Label('Account')}
-        <div class="card" style="overflow:hidden">
-          ${rows.map(([g, t, s, attrs]) => `
-            <button class="adminrow" ${attrs} style="width:100%;text-align:left">
-              ${Ico(g, 20)}
-              <div class="grow"><div class="t-sm t-strong">${esc(t)}</div>${s ? `<div class="t-xs muted">${esc(s)}</div>` : ''}</div>
-              ${attrs ? I.chev : ''}</button>`).join('')}
-        </div>
-      </div>
+      <section class="stack g3"><div class="ec-sec-h">Account</div>
+        <div class="ec-tiles">${main.map((x) => tile(x)).join('')}</div></section>
+      <section class="stack g3"><div class="ec-sec-h">Help &amp; privacy</div>
+        <div class="ec-tiles">${support.map((x) => tile(x)).join('')}</div></section>
+      <section class="stack g3"><div class="ec-sec-h">Sign out &amp; account</div>
+        <div class="ec-tiles">${danger.map((x) => tile(x, true)).join('')}</div></section>
     </div>
     <aside class="stack g4">
       ${NotificationsCard()}
@@ -2543,19 +2787,17 @@ function ScrJoin() {
   const applied = ['pending', 'approved', 'rejected', 'suspended'].includes(status);
 
   return `<div class="screen">
-    ${TopBar(`Deliver with ${BRAND}`, { back: 'profile' })}
+    ${PageHero({ kicker: 'Delivery partner programme', kickerIco: I.bike, title: 'Deliver between classes and get paid',
+      sub: 'Students on campus deliver orders from campus cafés to other students. It is flexible, it is on your own campus, and it counts every rupee you earn.',
+      right: `<div class="ec-hero-id"><span class="badge ${STATUS.badge[0]}"><i class="dot"></i>${esc(STATUS.badge[1])}</span></div>` })}
     <div class="pad site-split enter">
       <div class="stack g4">
-        <div class="poster" style="padding:var(--s-5)">
-          <div class="t-label">Delivery partner programme</div>
-          <div class="t-display" style="margin-top:6px">Deliver between classes and get paid</div>
-          <p class="t-sm" style="color:var(--text-2);margin-top:10px;max-width:46ch">Students on campus deliver orders from campus cafés to other students. It is flexible, it is on your own campus, and it counts every rupee you earn.</p>
-        </div>
-        <div class="card" style="overflow:hidden">
+        <div class="ec-sec-h">Why deliver</div>
+        <div class="ec-perks">
           ${PERKS.map(([icon, t, d]) => `
-            <div class="adminrow">${Ico(icon, 20)}
-              <div class="grow"><div class="t-sm t-strong">${esc(t)}</div>
-              <div class="t-xs muted">${esc(d)}</div></div></div>`).join('')}
+            <div class="ec-perk"><span class="ec-tile-ico">${Ico(icon, 20)}</span>
+              <div class="ec-perk-t">${esc(t)}</div>
+              <div class="ec-perk-d">${esc(d)}</div></div>`).join('')}
         </div>
       </div>
       <aside class="stack g4 first-mobile">
@@ -2778,7 +3020,14 @@ function ScrAI() {
   const st = need('ai', () => quad.aiStatus());
   const msgs = S.chat.messages;
   const available = st?.ok && st.v.available;
-  return `<div class="screen reading" style="display:flex;flex-direction:column">
+  return `<div class="screen ee-ask">
+    <aside class="ee-ask-intro only-lg">
+      <div class="ee-ask-mascot">${logo({ size: 168, alt: '' })}</div>
+      <span class="ee-eyebrow">Hinglish works.</span>
+      <h2 class="ee-display ee-display-md">Say it like you would at the counter.</h2>
+      <p class="t-sm muted">Prices and opening hours come straight from the cafés. Nothing is ordered or charged until you pay at checkout.</p>
+    </aside>
+    <div class="ee-ask-chat" style="display:flex;flex-direction:column">
     <div class="topbar ask-head">
       ${AiMark(32)}
       <div class="grow"><h1 class="t-h2">Ask ${BRAND}</h1>
@@ -2804,6 +3053,7 @@ function ScrAI() {
         <button class="sendbtn" data-act="aiSend" aria-label="Send">${I.send}</button>
       </div>
     </div>` : ''}
+    </div>
   </div>`;
 }
 
@@ -3100,14 +3350,14 @@ const SiteHeader = () => {
     <button class="site-brand" data-act="go" data-route="${signedIn() ? 'home' : 'welcome'}" aria-label="${BRAND} home">
       ${BrandLogo({ size: 56 })}</button>
     <nav class="site-nav" aria-label="Main">
-      <button data-act="go" data-route="home" ${at('home')}>Home</button>
       <button data-act="go" data-route="cafes" ${at('cafes', 'menu')}>Cafés</button>
       <button data-act="go" data-route="orders" ${at('orders', 'tracking')}>Orders</button>
       <button data-act="go" data-route="ai" ${at('ai')}>Ask ${BRAND}</button>
+      <button data-act="go" data-route="deliver" ${at('deliver', 'join')}>Deliver</button>
     </nav>
     <div class="site-actions">
       ${count ? `<button class="site-cartbtn" data-act="go" data-route="cart" aria-label="Cart, ${count} items">
-        ${I.cart}<span class="only-lg">Cart</span><span class="count">${count}</span></button>` : ''}
+        ${I.cart}<span class="count">${count}</span></button>` : ''}
       ${ThemeSwitch({ className: 'site-theme' })}
       ${signedIn()
         ? `<button class="avatar avatar-sm only-lg" data-act="go" data-route="profile" aria-label="Your account">${esc(initials(S.me.user.name))}</button>`
@@ -3133,9 +3383,23 @@ function render(fresh = false) {
   const sheetScroll = same ? document.querySelector('.sheet-body')?.scrollTop || 0 : 0;
   const scr = (ROUTES[S.route] || ScrHome)();
   const nav = NAVLESS.includes(S.route) ? '' : BottomNav();
+  const head = SiteHeader();
+  /* Keep the parts that did not change as the SAME DOM nodes: rebuilding them
+     re-decoded the logo image on every tap, and the header (logo + name)
+     visibly blinked and shifted. The whole header is kept when it is
+     identical; otherwise at least the logo lockup and the theme switch are. */
+  const oldHead = app.querySelector('.site-head');
+  const oldLockup = oldHead?.querySelector('.brand-lockup');
+  const oldSwitch = oldHead?.querySelector('.cts');
+  const oldNav = nav && app.querySelector('.bottomnav');
+  const headSame = oldHead && render._head === head;
+  const navSame = oldNav && render._nav === nav;
+  /* The tab bar is always the SAME node across pages (only which tab is
+     current changes), so its liquid bubble can slide between tabs. */
+  const navKeep = oldNav && !navSame && nav;
   app.innerHTML = `
     <div class="site${settled ? ' settled' : ''}">
-      ${SiteHeader()}
+      ${head}
       ${AnnounceBar()}
       <main class="site-main">${scr}</main>
       ${SiteFooter()}
@@ -3143,7 +3407,31 @@ function render(fresh = false) {
       ${Sheet()}
       ${S.toast ? `<div class="toast"><span>${S.toast.icon}</span>${esc(S.toast.msg)}</div>` : ''}
     </div>`;
-  window.scrollTo?.(0, keep);
+  const newHead = app.querySelector('.site-head');
+  if (headSame && newHead) newHead.replaceWith(oldHead);
+  else if (newHead) {
+    const nl = newHead.querySelector('.brand-lockup');
+    if (oldLockup && nl && nl.outerHTML === oldLockup.outerHTML) nl.replaceWith(oldLockup);
+    const ns = newHead.querySelector('.cts');
+    if (oldSwitch && ns && ns.outerHTML === oldSwitch.outerHTML) ns.replaceWith(oldSwitch);
+  }
+  if (navSame) app.querySelector('.bottomnav')?.replaceWith(oldNav);
+  else if (navKeep) {
+    const fresh = app.querySelector('.bottomnav');
+    if (fresh) {
+      const nb = [...fresh.querySelectorAll('button')], ob = [...oldNav.querySelectorAll('button')];
+      if (nb.length === ob.length) {
+        nb.forEach((b, i) => { if (b.hasAttribute('aria-current')) ob[i].setAttribute('aria-current', b.getAttribute('aria-current')); else ob[i].removeAttribute('aria-current'); });
+        fresh.replaceWith(oldNav);
+      }
+    }
+  }
+  liquidSync();
+  render._head = head; render._nav = nav;
+  /* 'instant': the page-level smooth scrolling must not animate a jump to the
+     top on every navigation, or a re-render back to where the reader was. */
+  window.scrollTo?.({ top: keep, behavior: 'instant' });
+  window.__catSync?.();
   if (same) {
     for (const el of document.querySelectorAll('.sheet, .scrim')) el.classList.add('still');
     const body = document.querySelector('.sheet-body');
@@ -3235,11 +3523,12 @@ document.addEventListener('click', async (e) => {
     case 'go': if (a.route === 'verify') drop('myverif'); go(a.route); break;
     case 'signInFor': S.auth.next = { route: a.route, params: {} }; go('ob-college'); break;
     case 'theme': toggleTheme(); break;
+    case 'caffilter': S.cafFilter = a.f === 'open' ? 'open' : 'all'; render(); break;
     case 'menu': go('menu', { caf: a.caf || S.cart[0]?.vendorId }); break;
     case 'track': go('tracking', { id: a.id }); break;
     case 'jumpcat': {
       const sec = document.getElementById(`cat-${a.cat}`);
-      t.parentElement.querySelectorAll('.chip').forEach((b) => b.setAttribute('aria-pressed', b === t));
+      window.__catJump(t);
       sec?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       break;
     }

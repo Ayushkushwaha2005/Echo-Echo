@@ -35,7 +35,7 @@ const icon = (body, size) =>
 const SUN = (s = 20) => icon('<circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>', s);
 const MOON = (s = 20) => icon('<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>', s);
 const GRAIN = `url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E")`;
-const TRAVEL = 46;
+const TRAVEL = 22;   /* simple flat toggle: 52 px track, 22 px thumb */
 
 const systemDark = () => typeof matchMedia === 'function' && matchMedia('(prefers-color-scheme: dark)').matches;
 /** Dark now: an explicit choice, or the system when there is none. */
@@ -81,7 +81,7 @@ function spring(el, to) {
     last = t;
     for (let i = 0; i < 4; i++) {            // small fixed sub-steps keep it stable
       const h = dt / 4;
-      const a = -300 * (x - to) - 20 * v;
+      const a = -400 * (x - to) - 40 * v;   /* critically damped: no bounce */
       v += a * h; x += v * h;
     }
     state.x = x; state.v = v;
@@ -123,7 +123,7 @@ export function syncThemeSwitches({ animate = false, burst = null } = {}) {
     if (!thumb) continue;
     if (animate) spring(thumb, dark ? TRAVEL : 0);
     else { springs.delete(thumb); thumb.style.transform = `translateX(${dark ? TRAVEL : 0}px)`; }
-    if (burst === btn) particles(thumb, dark);
+    /* particle burst removed with the glossy design */
   }
 }
 
@@ -138,8 +138,12 @@ export function bindThemeSwitch({ doc = typeof document === 'undefined' ? null :
     if (!btn) return;
     e.preventDefault();
     e.stopPropagation();
-    setTheme(isDark() ? 'light' : 'dark');
-    syncThemeSwitches({ animate: true, burst: btn });
+    const next = isDark() ? 'light' : 'dark';
+    /* Cross-fade the page between themes where the browser supports it. */
+    const reduce = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const apply = () => { setTheme(next, doc); syncThemeSwitches({ animate: true, burst: btn }); };
+    if (!reduce && typeof doc.startViewTransition === 'function') doc.startViewTransition(apply);
+    else apply();
   }, true);
   /* Another tab, or the system setting while no choice is stored. */
   (doc.defaultView || globalThis).addEventListener?.('storage', (e) => {
