@@ -300,17 +300,17 @@
   --line-strong:   #DCD5D8;
   --line-ink:      rgba(23,18,26,.12);
 
-  --accent:        #D33F66;
-  --accent-hover:  #B52F54;
+  --accent:        #C4335A;
+  --accent-hover:  #A6284B;
   --accent-soft:   #FFE1E8;
   --accent-faint:  #FFF1F4;
-  --accent-text:   #B52F54;
-  --accent-ring:   rgba(211,63,102,.28);
-  --accent-grad:   linear-gradient(135deg, #E0517A 0%, #C8385F 100%);
+  --accent-text:   #A6284B;
+  --accent-ring:   rgba(196,51,90,.28);
+  --accent-grad:   linear-gradient(135deg, #C4335A 0%, #A6284B 100%);
 
   --open-500: #1E8A5A;  --open-100: #E2F4EB;
   --warn-500: #A86B00;  --warn-100: #FBEFD5;
-  --closed-500: #C23B3B; --closed-100: #FBE4E4;
+  --closed-500: #A92D2D; --closed-100: #FBE4E4;
   --ok:     var(--open-500);   --ok-bg:     var(--open-100);
   --warn:   var(--warn-500);   --warn-bg:   var(--warn-100);
   --danger: var(--closed-500); --danger-bg: var(--closed-100);
@@ -347,7 +347,7 @@
     --text-2:        #D4D4D8;
     --text-muted:    #A1A1AA;
     --text-faint:    #71717A;
-    --text-on-rose:  #FFFFFF;
+    --text-on-rose:  #17121A;
     --text-on-ink:   #FAFAFA;
     --line:          #27272A;
     --line-strong:   #3F3F46;
@@ -358,7 +358,7 @@
     --accent-faint:  #1F1F23;
     --accent-text:   #F48CA8;
     --accent-ring:   rgba(236,106,141,.34);
-    --accent-grad:   linear-gradient(135deg, #EE7396 0%, #D4486F 100%);
+    --accent-grad:   linear-gradient(135deg, #F488A4 0%, #EC6A8D 100%);
     --coral-400:     #F2A07A;
     --coral-500:     #E88A5E;
     --ok:      #5FCB96;  --ok-bg:     #13271D;
@@ -386,7 +386,7 @@
   --text-2:        #D4D4D8;
   --text-muted:    #A1A1AA;
   --text-faint:    #71717A;
-  --text-on-rose:  #FFFFFF;
+  --text-on-rose:  #17121A;
   --text-on-ink:   #FAFAFA;
   --line:          #27272A;
   --line-strong:   #3F3F46;
@@ -397,7 +397,7 @@
   --accent-faint:  #1F1F23;
   --accent-text:   #F48CA8;
   --accent-ring:   rgba(236,106,141,.34);
-  --accent-grad:   linear-gradient(135deg, #EE7396 0%, #D4486F 100%);
+  --accent-grad:   linear-gradient(135deg, #F488A4 0%, #EC6A8D 100%);
   --coral-400:     #F2A07A;
   --coral-500:     #E88A5E;
   --ok:      #5FCB96;  --ok-bg:     #13271D;

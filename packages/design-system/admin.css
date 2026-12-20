@@ -1090,23 +1090,23 @@ body { background: var(--cc-c-canvas); color: var(--cc-c-text); font-family: var
   --cc-c-active-bg: #FFE9EE;
   --cc-c-active-text: #B52F54;
   --cc-c-marker: #D33F66;
-  --cc-c-danger: #C23B3B;  --cc-c-danger-bg: #FBE4E4;
+  --cc-c-danger: #A92D2D;  --cc-c-danger-bg: #FBE4E4;
   --cc-c-ok: #1E7A50;      --cc-c-ok-bg: #E2F4EB;
   --cc-c-warn: #8A5A00;    --cc-c-warn-bg: #FBEFD5;
   --cc-c-ink: #433A47;     --cc-c-ink-bg: #F0ECEE;
-  --cc-c-btn: #D33F66;     --cc-c-btn-hover: #B52F54; --cc-c-btn-text: #FFFFFF;
+  --cc-c-btn: #C4335A;     --cc-c-btn-hover: #A6284B; --cc-c-btn-text: #FFFFFF;
   --cc-c-input: #FFFFFF;
-  --cc-c-focus: rgba(211,63,102,.26);
+  --cc-c-focus: rgba(196,51,90,.28);
   --cc-c-shadow: 0 1px 2px rgba(23,18,26,.04), 0 8px 24px rgba(23,18,26,.06);
   --cc-c-row-hover: none;
   --cc-c-pinkish: #FFE9EE; --cc-c-bluish: #EEF0F6; --cc-c-lavish: #F1EEF5;
-  --cc-c-line: #D33F66;
+  --cc-c-line: #C4335A;
   --cc-c-tip: #433A47;
   --cc-c-blob-a: transparent; --cc-c-blob-b: transparent;
   --cc-c-scrim: rgba(23,18,26,.45);
 
-  --accent-grad: linear-gradient(135deg, #E0517A 0%, #C8385F 100%);
-  --shadow-accent: 0 6px 18px rgba(211,63,102,.26);
+  --accent-grad: linear-gradient(135deg, #C4335A 0%, #A6284B 100%);
+  --shadow-accent: 0 6px 18px rgba(196,51,90,.26);
   --shadow-3: 0 16px 40px rgba(23,18,26,.10), 0 3px 8px rgba(23,18,26,.05);
 
   --font-ui: "Schibsted Grotesk", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -1134,7 +1134,7 @@ body { background: var(--cc-c-canvas); color: var(--cc-c-text); font-family: var
     --cc-c-ok: #5FCB96;      --cc-c-ok-bg: rgba(95,203,150,.14);
     --cc-c-warn: #E2B04F;    --cc-c-warn-bg: rgba(226,176,79,.14);
     --cc-c-ink: #D4D4D8;     --cc-c-ink-bg: rgba(255,255,255,.06);
-    --cc-c-btn: #EC6A8D;     --cc-c-btn-hover: #F488A4; --cc-c-btn-text: #FFFFFF;
+    --cc-c-btn: #EC6A8D;     --cc-c-btn-hover: #F488A4; --cc-c-btn-text: #17121A;
     --cc-c-input: #141416;
     --cc-c-focus: rgba(236,106,141,.34);
     --cc-c-shadow: 0 2px 8px rgba(0,0,0,.4), 0 12px 32px rgba(0,0,0,.3);
@@ -1142,7 +1142,7 @@ body { background: var(--cc-c-canvas); color: var(--cc-c-text); font-family: var
     --cc-c-line: #EC6A8D;
     --cc-c-tip: #27272A;
     --cc-c-scrim: rgba(0,0,0,.6);
-    --accent-grad: linear-gradient(135deg, #EE7396 0%, #D4486F 100%);
+    --accent-grad: linear-gradient(135deg, #F488A4 0%, #EC6A8D 100%);
     --shadow-accent: 0 6px 20px rgba(236,106,141,.28);
     --shadow-3: 0 16px 40px rgba(0,0,0,.55), 0 3px 10px rgba(0,0,0,.4);
   }
@@ -1167,7 +1167,7 @@ body { background: var(--cc-c-canvas); color: var(--cc-c-text); font-family: var
   --cc-c-ok: #5FCB96;      --cc-c-ok-bg: rgba(95,203,150,.14);
   --cc-c-warn: #E2B04F;    --cc-c-warn-bg: rgba(226,176,79,.14);
   --cc-c-ink: #D4D4D8;     --cc-c-ink-bg: rgba(255,255,255,.06);
-  --cc-c-btn: #EC6A8D;     --cc-c-btn-hover: #F488A4; --cc-c-btn-text: #FFFFFF;
+  --cc-c-btn: #EC6A8D;     --cc-c-btn-hover: #F488A4; --cc-c-btn-text: #17121A;
   --cc-c-input: #141416;
   --cc-c-focus: rgba(236,106,141,.34);
   --cc-c-shadow: 0 2px 8px rgba(0,0,0,.4), 0 12px 32px rgba(0,0,0,.3);
@@ -1175,7 +1175,7 @@ body { background: var(--cc-c-canvas); color: var(--cc-c-text); font-family: var
   --cc-c-line: #EC6A8D;
   --cc-c-tip: #27272A;
   --cc-c-scrim: rgba(0,0,0,.6);
-  --accent-grad: linear-gradient(135deg, #EE7396 0%, #D4486F 100%);
+  --accent-grad: linear-gradient(135deg, #F488A4 0%, #EC6A8D 100%);
   --shadow-accent: 0 6px 20px rgba(236,106,141,.28);
   --shadow-3: 0 16px 40px rgba(0,0,0,.55), 0 3px 10px rgba(0,0,0,.4);
 }
