@@ -1,76 +1,43 @@
 /* ==========================================================================
-   ECHO ECHO — LIQUID GLASS behaviour (phones; presentation only)
+   ECHO ECHO — LIQUID GLASS behaviour (Mobile + PC; presentation only)
 
-   1. Tier: picks how much glass this device gets (html.lg-lite / lg-lens).
-   2. Tab bar: a glass bubble slides behind the current tab.
-   3. Scroll: header turns to glass once scrolled (html .site-head.lg-on);
-      the tab bar shrinks while scrolling down and returns on scroll up.
-   4. Lens (capable Chromium phones only): an SVG displacement map, built
-      once per tab-bar size, bends the backdrop at the capsule's edges.
+   Restores the exact original buttery-smooth CSS transition + lg-stretch
+   glide engine (single continuous cubic-bezier(.26,1.22,.44,1) spring curve
+   on transform + width, paired with the independent `scale` keyframe).
 
-   No data, no handlers of the app are touched. Everything is cheap: one
-   passive scroll listener, work done at most once per frame, and the lens
-   map is computed only when the bar's size changes.
+   Works identically on:
+     · .site .bottomnav     -> .lg-bubble      (mobile)
+     · .site .site-nav      -> .lg-nav-bubble  (desktop)
+     · .site .ec-seg        -> .lg-seg-bubble  (mobile + desktop)
+     · .site .ee-veg-pills  -> .lg-veg-bubble  (mobile + desktop)
+     · .cc .oh-tabs         -> .lg-oh-bubble   (admin)
    ========================================================================== */
 
-const small = () => typeof matchMedia === 'function' && matchMedia('(max-width: 1023.98px)').matches;
+import { initCursor } from './cursor.js';
+
+const small = () => matchMedia('(max-width: 1023.98px)').matches;
+const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const root = document.documentElement;
 
-/* ---- 1. tier ----------------------------------------------------------- */
 function pickTier() {
-  const mem = navigator.deviceMemory || 4;               // GB, Chromium only
+  const mem = navigator.deviceMemory || 4;
   const cores = navigator.hardwareConcurrency || 4;
   const saveData = navigator.connection?.saveData;
-  const lessGlass = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-transparency: reduce)').matches;
-  const lite = saveData || lessGlass || mem <= 3 || cores <= 4;
+  const lessGlass = matchMedia('(prefers-reduced-transparency: reduce)').matches;
+  const lite = saveData || lessGlass || mem <= 2 || cores <= 2;
   const chromium = !!(navigator.userAgentData?.brands || []).find((b) => /Chromium|Google Chrome|Microsoft Edge/.test(b.brand));
-  const lens = !lite && chromium && mem >= 6 && cores >= 6 && !(typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const lens = !lite && chromium && mem >= 6 && cores >= 6 && !reduced();
   root.classList.toggle('lg-lite', !!lite);
   root.classList.toggle('lg-lens', !!lens);
   return { lite, lens };
 }
 
-/* ---- 4. lens: displacement map for a capsule of w x h ------------------ */
-let lensSize = '';
-function buildLens(w, h) {
-  const key = `${w}x${h}`;
-  if (key === lensSize || !w || !h) return;
-  lensSize = key;
-  const W = Math.round(w), H = Math.round(h), r = H / 2, edge = Math.min(18, r);
-  const c = document.createElement('canvas'); c.width = W; c.height = H;
-  const ctx = c.getContext('2d'); const img = ctx.createImageData(W, H); const d = img.data;
-  for (let y = 0; y < H; y++) {
-    for (let x = 0; x < W; x++) {
-      /* vector from the capsule's centre line to this pixel */
-      const cx = Math.min(Math.max(x, r), W - r), cy = r;
-      let dx = x - cx, dy = y - cy; const dist = Math.hypot(dx, dy) || 1;
-      const fromEdge = r - dist;                         // 0 at the rim, r at the centre
-      const k = fromEdge < 0 ? 0 : Math.max(0, 1 - fromEdge / edge);   // only near the rim
-      const s = k * k;                                   // smooth falloff
-      dx /= dist; dy /= dist;
-      const i = (y * W + x) * 4;
-      d[i] = 128 + dx * s * 127; d[i + 1] = 128 + dy * s * 127; d[i + 2] = 128; d[i + 3] = 255;
-    }
-  }
-  ctx.putImageData(img, 0, 0);
-  let svg = document.getElementById('lg-defs');
-  if (!svg) {
-    svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    svg.id = 'lg-defs'; svg.setAttribute('aria-hidden', 'true');
-    svg.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden';
-    document.body.append(svg);
-  }
-  svg.innerHTML = `<filter id="lg-lens" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
-    <feImage href="${c.toDataURL()}" x="0" y="0" width="${W}" height="${H}" result="map" preserveAspectRatio="none"/>
-    <feDisplacementMap in="SourceGraphic" in2="map" scale="26" xChannelSelector="R" yChannelSelector="G"/>
-  </filter>`;
-}
-
-/* ---- 2. liquid bubbles (bottomnav, segmented controls, desktop nav) ------- */
 const groups = {
   nav: { lastPos: null, moveRaf: 0 },
-  seg: { lastPos: null, moveRaf: 0 },
   top: { lastPos: null, moveRaf: 0 },
+  seg: { lastPos: null, moveRaf: 0 },
+  veg: { lastPos: null, moveRaf: 0 },
+  oh:  { lastPos: null, moveRaf: 0 },
 };
 
 function itemKey(container, itemSel, on) {
@@ -100,7 +67,7 @@ function syncGroup(state, { containerSel, itemSel, activeSel, bubbleClass, onlyS
   const height = on.offsetHeight;
   const changed = !!(state.lastPos && state.lastPos.key !== key);
 
-  if (!animate || !changed) {
+  if (!animate || !changed || reduced()) {
     if (animate && (state.moveRaf || b.classList.contains('is-moving'))) {
       state.lastPos = { left, top, width, height, key };
       return;
@@ -152,22 +119,30 @@ function syncGroup(state, { containerSel, itemSel, activeSel, bubbleClass, onlyS
 }
 
 const NAV_CFG = { containerSel: '.site .bottomnav', itemSel: '.navbtn', activeSel: '.navbtn[aria-current="page"]', bubbleClass: 'lg-bubble', onlySmall: true, inset: 2 };
-const SEG_CFG = { containerSel: '.site .ec-seg', itemSel: '[role="tab"]', activeSel: '[role="tab"][aria-selected="true"]', bubbleClass: 'lg-seg-bubble', trackHeight: true };
 const TOP_CFG = { containerSel: '.site .site-nav', itemSel: 'button', activeSel: 'button[aria-current="page"]', bubbleClass: 'lg-nav-bubble', trackHeight: true };
+const SEG_CFG = { containerSel: '.site .ec-seg', itemSel: '[role="tab"]', activeSel: '[role="tab"][aria-selected="true"]', bubbleClass: 'lg-seg-bubble', trackHeight: true };
+const VEG_CFG = { containerSel: '.site .ee-veg-pills', itemSel: '[data-veg]', activeSel: '[data-veg][aria-pressed="true"]', bubbleClass: 'lg-veg-bubble', trackHeight: true };
+const OH_CFG  = { containerSel: '.cc .oh-tabs', itemSel: '.oh-tab', activeSel: '.oh-tab[aria-current="page"]', bubbleClass: 'lg-oh-bubble', trackHeight: true };
 
-function placeBubble(animate) {
+function watchNavSize() {
   const nav = document.querySelector('.site .bottomnav');
   if (nav && navRo && nav !== navRo._el) {
     navRo.disconnect();
     navRo.observe(nav);
     navRo._el = nav;
   }
-  syncGroup(groups.nav, NAV_CFG, animate);
-  syncGroup(groups.seg, SEG_CFG, animate);
-  syncGroup(groups.top, TOP_CFG, animate);
 }
 
-/* ---- 3. scroll states -------------------------------------------------- */
+function placeBubble(animate) {
+  watchNavSize();
+  syncGroup(groups.nav, NAV_CFG, animate);
+  syncGroup(groups.top, TOP_CFG, animate);
+  syncGroup(groups.seg, SEG_CFG, animate);
+  syncGroup(groups.veg, VEG_CFG, animate);
+  syncGroup(groups.oh,  OH_CFG,  animate);
+}
+
+/* ---- scroll states ------------------------------------------------------ */
 let lastY = 0, ticking = false;
 function applyScroll() {
   const y = window.scrollY;
@@ -176,6 +151,8 @@ function applyScroll() {
     const down = y > lastY + 6, up = y < lastY - 6;
     if (down && y > 120) root.classList.add('lg-compact');
     else if (up || y < 60) root.classList.remove('lg-compact');
+  } else {
+    root.classList.remove('lg-compact');
   }
   if (Math.abs(y - lastY) > 6) lastY = y;
 }
@@ -189,9 +166,9 @@ function onScroll() {
   });
 }
 
-/* Called by the app after every render (the nav may be a kept node). */
+/* Called explicitly by web/src/app.js after every render. */
 export function liquidSync() {
-  if (window.scrollY < 60) root.classList.remove('lg-compact');
+  if (window.scrollY < 60 || !small()) root.classList.remove('lg-compact');
   document.querySelector('.site .site-head')?.classList.toggle('lg-on', window.scrollY > 8);
   placeBubble(true);
 }
@@ -199,12 +176,18 @@ export function liquidSync() {
 let started = false;
 let navRo = null;
 export function initLiquid() {
-  if (started) return; started = true;
+  if (started) return;
+  /* Decorative only: skip quietly where the browser APIs it needs are absent. */
+  if (typeof window === 'undefined' || typeof matchMedia !== 'function'
+      || typeof MutationObserver !== 'function' || typeof requestAnimationFrame !== 'function') return;
+  started = true;
   pickTier();
+  initCursor();
+  window.__liquidSync = liquidSync;
   window.addEventListener?.('scroll', onScroll, { passive: true });
-  window.addEventListener?.('resize', () => { lensSize = ''; placeBubble(false); });
-  /* Keep the bubble pixel-locked to its tab while .bottomnav shrinks/expands
-     for lg-compact, instead of waiting 380ms for transitionend. */
+  window.addEventListener?.('resize', () => placeBubble(false), { passive: true });
+
+  /* Keep the bottom-nav bubble pixel-locked while .bottomnav compacts/expands on scroll */
   if (typeof ResizeObserver !== 'undefined') {
     navRo = new ResizeObserver(() => {
       if (!groups.nav.moveRaf && !document.querySelector('.site .bottomnav > .lg-bubble.is-moving')) {
@@ -217,4 +200,23 @@ export function initLiquid() {
       requestAnimationFrame(() => syncGroup(groups.nav, NAV_CFG, false));
     }
   });
+
+  /* Watch ONLY controls that do not call liquidSync() explicitly (veg pills & admin order tabs)
+     so /web/ tab transitions are NEVER double-fired or interrupted mid-flight. */
+  document.addEventListener('click', (e) => {
+    if (e.target?.closest?.('.ee-veg-pills [data-veg], [data-act="menuClear"]')) {
+      queueMicrotask(() => syncGroup(groups.veg, VEG_CFG, true));
+    } else if (e.target?.closest?.('.cc .oh-tabs .oh-tab')) {
+      queueMicrotask(() => syncGroup(groups.oh, OH_CFG, true));
+    }
+  });
+  const app = document.getElementById('app') || document.body;
+  let adminQueued = false;
+  new MutationObserver(() => {
+    if (adminQueued || !document.querySelector('.cc .oh-tabs')) return;
+    adminQueued = true;
+    queueMicrotask(() => { adminQueued = false; syncGroup(groups.oh, OH_CFG, true); });
+  }).observe(app, { childList: true, subtree: true });
+
+  placeBubble(false);
 }
