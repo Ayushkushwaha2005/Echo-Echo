@@ -15,7 +15,31 @@ import { dirname, resolve } from 'node:path';
 
 const here = dirname(fileURLToPath(import.meta.url));
 
+/* GSAP's console warnings quote https://gsap.com links. They are never fetched,
+   but tools/frontend-qa.mjs (rightly) treats any https URL in a served bundle
+   as something the Content-Security-Policy must allow. Rewrite them as plain
+   text, and refuse to build if any other http(s) URL appears, so the check
+   stays strict and a real third-party fetch can never slip in unnoticed. */
+const ALLOWED_TEXT_URLS = /^https?:\/\/www\.w3\.org\//;
+function inertVendorLinks() {
+  return {
+    name: 'echo-inert-vendor-links',
+    /* After minification: only what actually ships is checked. */
+    generateBundle(_options, bundle) {
+      for (const chunk of Object.values(bundle)) {
+        if (chunk.type !== 'chunk') continue;
+        chunk.code = chunk.code
+          .replace(/https:\/\/gsap\.com"/g, '(gsap.com)"')
+          .replace(/https:\/\/gsap\.com\//g, 'gsap.com/');
+        const left = (chunk.code.match(/https?:\/\/[^\s"'`)]+/g) || []).filter((u) => !ALLOWED_TEXT_URLS.test(u));
+        if (left.length) this.error(`${chunk.fileName} names external URLs: ${[...new Set(left)].join(', ')}`);
+      }
+    },
+  };
+}
+
 export default defineConfig({
+  plugins: [inertVendorLinks()],
   define: { 'process.env.NODE_ENV': '"production"' },
   build: {
     outDir: resolve(here, '../packages/fx'),

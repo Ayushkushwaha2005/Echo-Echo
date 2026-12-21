@@ -103,3 +103,31 @@ test('a screen hidden and shown again keeps the same single watch and goes on re
   expect(await page.evaluate(() => window.__watches)).toBe(1);
   await context.close();
 });
+
+/* 21 Dec 2026: re-entering the partner page refetches its data, and for that
+   moment "not loaded yet" was read as "no delivery in hand", which silently
+   cancelled a share the partner had just started. */
+test('reloading the partner page data does not cancel a share already started', async ({ browser }, testInfo) => {
+  const { partner, order } = await delivery('Reload');
+  const context = await phone(browser, testInfo, { geolocation: near, permissions: ['geolocation'] });
+  await signInAs(context, partner.id, 'code');
+  const page = await context.newPage();
+  const problems = watchProblems(page);
+  await page.goto('/web/#/partner');
+  await page.getByRole('button', { name: 'Start sharing' }).click();
+  await expect(page.getByText('Sharing your location')).toBeVisible();
+  await expect.poll(() => stored(order.id), { timeout: 20000 }).not.toBeNull();
+
+  /* The same page again: its data is fetched afresh. */
+  const refetched = page.waitForRequest((r) => /scope=partner/.test(r.url()));
+  await page.evaluate(() => { location.hash = '#/partner/again'; });
+  await refetched;
+  await expect(page.getByText('Sharing your location')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Start sharing' })).toHaveCount(0);
+  expect(await stored(order.id)).not.toBeNull();
+
+  await page.getByRole('button', { name: 'Stop sharing' }).click();
+  await expect.poll(() => stored(order.id), { timeout: 15000 }).toBeNull();
+  expect(problems.filter((p) => p.startsWith('pageerror'))).toEqual([]);
+  await context.close();
+});
