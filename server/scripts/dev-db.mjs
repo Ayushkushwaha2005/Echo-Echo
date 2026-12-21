@@ -40,9 +40,31 @@ if (!(await exists(join(dataDir, 'PG_VERSION')))) {
   console.log('Initialising the development database (first run only)…');
   await db.initialise();
 }
+/* Already running? (a window left open from an earlier launch, or a postgres
+   that outlived its parent). Starting a second one on the same data directory
+   fails with "pre-existing shared memory block is still in use" and the
+   embedded-postgres wrapper surfaces that as an `undefined` rejection, so say
+   so plainly instead of crashing. */
+const alreadyUp = await new Promise((resolve) => {
+  const c = new pg.Client({ connectionString: `postgres://quad:quad@localhost:${port}/postgres`, connectionTimeoutMillis: 2000 });
+  c.connect().then(() => c.end().then(() => resolve(true)), () => resolve(false));
+});
+if (alreadyUp) {
+  console.log(`PostgreSQL is already running on port ${port} - nothing to start.`);
+  console.log(`  postgres://quad:quad@localhost:${port}/${database}`);
+  process.exit(0);
+}
+
 /* A crashed previous run leaves a stale pid file that blocks start-up. */
 await unlink(join(dataDir, 'postmaster.pid')).catch(() => {});
-await db.start();
+try {
+  await db.start();
+} catch (e) {
+  console.error(`\nCould not start PostgreSQL on port ${port}: ${e?.message || 'it exited before it was ready'}.`);
+  console.error('Most likely another postgres.exe is still holding the data directory or the port.');
+  console.error('Close the old "Quad DB" window, or end any postgres.exe in Task Manager, then try again.');
+  process.exit(1);
+}
 
 const admin = new pg.Client({ connectionString: `postgres://quad:quad@localhost:${port}/postgres` });
 await admin.connect();

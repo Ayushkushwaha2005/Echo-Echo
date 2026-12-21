@@ -50,6 +50,30 @@ The development database is separate from the test cluster on purpose: the
 test runner recreates and stops `server/var/pgdata`, and must never take the
 running site down. `npm test` runs the full suite against real PostgreSQL.
 
+## Visual layer (depth, GSAP, Motion)
+
+The depth is CSS, not WebGL: nothing renders per frame.
+
+`packages/design-system/elevate.css` is the last stylesheet every surface loads.
+It holds one material system (a lit top edge, three stacked shadows and a
+generous corner radius on every raised surface), a translucent header that
+firms up on scroll, a sheet that pushes the page back, and the hero's layered
+plates (parallax and a slow drift, using only `translate`/`rotate`/`scale`).
+
+`packages/fx/echo-fx.js` is built output (committed, so deploys still need no
+install). It is GSAP + Motion behaviour for web, admin and shop: scroll
+reveals, headline split, card tilt/spotlight, springy presses, magnetic
+buttons, cart pop, sheet springs and KPI count-up. ~100 KB gzipped.
+
+It honours `prefers-reduced-motion` live and is decorative: if it fails to
+load, the page is unchanged. To change it, edit `fx/src/` and run
+`npm run fx:install` (once) then `npm run fx`, and commit the new `packages/fx/`.
+
+`fx/stage-archive/` keeps the earlier WebGL hero (Three.js / React Three Fiber,
+with a photoscanned kulhad, `planter_pot_clay` by Amal Kumar from Poly Haven,
+CC0). It is not built or shipped; it was dropped for being heavy on lower-end
+devices.
+
 ## Signing in
 
 One way in per audience, and none of them is a phone number.

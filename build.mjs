@@ -231,6 +231,12 @@ writeFileSync(join(dist, 'serve.json'), JSON.stringify({
       { key: 'Cache-Control', value: 'no-cache' },
     ],
   }, {
+    /* Admin Website Customization previews /web/?site-preview=1 in a same-origin iframe. */
+    source: 'web/**',
+    headers: [
+      { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
+    ],
+  }, {
     /* Content-addressed: the path changes whenever the bytes do. */
     source: '_v/**',
     headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }],

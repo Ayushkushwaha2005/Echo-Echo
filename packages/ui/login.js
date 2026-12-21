@@ -87,21 +87,23 @@ export async function mountLogin(root, { onSignedIn, surface = 'admin' } = {}) {
           <h1 class="auth-title">Campus Control</h1>
           <p class="auth-sub">Sign in with your administrator email and password.</p>
 
-          <label class="auth-field"><span class="auth-label">Administrator email</span>
-            <input class="auth-input" name="email" type="email" autocomplete="username"
+          <label class="auth-field"><span class="auth-label">${adminStatus?.devLogin ? 'Administrator email or username' : 'Administrator email'}</span>
+            <input class="auth-input" name="email" type="${adminStatus?.devLogin ? 'text' : 'email'}" autocomplete="username"
                    autocapitalize="none" spellcheck="false" maxlength="254"
-                   placeholder="you@stu.upes.ac.in" value="${safe(email)}" required></label>
+                   placeholder="${adminStatus?.devLogin ? 'admin or name@echoecho.tech' : 'name@echoecho.tech'}" value="${safe(email)}" required></label>
 
           <label class="auth-field"><span class="auth-label">Password</span>
             <input class="auth-input" name="password" type="password" autocomplete="current-password"
-                   maxlength="200" required></label>
+                   placeholder="Enter your password" maxlength="200" required></label>
 
           ${error ? `<p class="auth-error" role="alert">${safe(error)}</p>` : ''}
           ${adminStatus && adminStatus.configured === false
             ? `<p class="auth-error">Administrator sign-in is not available on this server.</p>`
             : '<button class="auth-btn" type="submit">Continue</button>'}
-          <button class="auth-link" type="button" data-act="forgot">Forgot password?</button>
-          <button class="auth-link" type="button" data-act="lost-authenticator">Lost your authenticator?</button>
+          <div class="auth-alt">
+            <button class="auth-link" type="button" data-act="forgot">Forgot password?</button>
+            <button class="auth-link" type="button" data-act="lost-authenticator">Lost your authenticator?</button>
+          </div>
         </form>
       </div>`);
 

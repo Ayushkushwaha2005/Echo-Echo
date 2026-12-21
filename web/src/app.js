@@ -38,6 +38,9 @@ restoreTheme();
 bindThemeSwitch();
 /* Phones: iOS-style liquid glass (tab bubble, scroll states, device tier). */
 initLiquid();
+/* The motion layer (GSAP + Motion) and the 3D hero stage. Decorative: it only
+   reads what this file draws, and if it fails to load the page is unchanged. */
+import('../../packages/fx/echo-fx.js').then((m) => m.boot('web')).catch(() => { /* decorative */ });
 
 /* Menu page: highlight the category you are reading, not only the last one
    clicked. Runs on scroll, does nothing on pages without the category rail. */
@@ -131,7 +134,7 @@ initLiquid();
   };
   /* After every render the rail is new: put the pill under the active chip. */
   window.__catSync = () => spy(false);
-  window.addEventListener?.('resize', () => window.__catSync());
+  addEventListener('resize', () => window.__catSync());
   function spy(animate = true) {
     raf = 0;
     if (animate && locked) return;
@@ -164,7 +167,7 @@ initLiquid();
     activate(rail, on, animate);
   }
   /* a short timer rather than requestAnimationFrame: works in background tabs too */
-  window.addEventListener?.('scroll', () => { if (locked) { bumpLock(); return; } if (!raf) raf = setTimeout(spy, 80); }, { passive: true });
+  addEventListener('scroll', () => { if (locked) { bumpLock(); return; } if (!raf) raf = setTimeout(spy, 80); }, { passive: true });
 }
 
 const BRAND = 'ECHO ECHO';
@@ -218,6 +221,8 @@ const S = {
   review: {},             // orderId -> { vendor: stars, delivery: stars }
   handoff: {},            // orderId -> delivery code, shown once
   chat: { messages: [], busy: false },
+  menuQuery: '',
+  menuVeg: 'all',
 };
 
 /* ===================== published website settings ======================
@@ -311,11 +316,18 @@ function needPricing() {
 }
 
 let poll = null;
+let toastTimer = null;
+function clearToast() {
+  clearTimeout(toastTimer); toastTimer = null;
+  S.toast = null;
+}
 function go(route, params = {}, { history: mode = 'push' } = {}) {
+  clearToast();
+  let authRedirectMsg = '';
   if (NEEDS_ACCOUNT.includes(route) && !signedIn()) {
     S.auth.next = { route, params };
     route = 'welcome'; params = {};
-    toast('Sign in to continue', 'bad');
+    authRedirectMsg = 'Sign in to continue';
   }
   /* Back from the first screen after signing in must not land on a sign-in
      step that is already done. */
@@ -337,6 +349,7 @@ function go(route, params = {}, { history: mode = 'push' } = {}) {
   /* The fees the server would charge, so the bill is honest before payment.
      Fetched once and reused; it changes only when an admin changes it. */
   if (['cart', 'checkout'].includes(route)) needPricing();
+  if (route === 'menu' && params.caf && params.caf !== S.params.caf) { S.menuQuery = ''; S.menuVeg = 'all'; }
   if (route === 'menu' && params.caf) drop(`menu:${params.caf}`);
   if (['join', 'profile', 'partner'].includes(route)) { drop('me'); S.joinError = ''; }
   if (route === 'partner') drop('partner');
@@ -347,7 +360,8 @@ function go(route, params = {}, { history: mode = 'push' } = {}) {
     poll = setInterval(() => { drop(`order:${S.params.id}`); render(); }, 15000);
     followOrder(S.params.id);
   }
-  render(true);
+  if (authRedirectMsg) toast(authRedirectMsg, 'bad');
+  else render(true);
 }
 /* A faster nudge for an open tracking page, when streams are on. The server
    checks the viewer and the order; the event carries no position, so the page
@@ -366,8 +380,9 @@ async function followOrder(orderId) {
 }
 function setSheet(name, params = {}) { S.sheet = name ? { name, ...params } : null; render(); }
 function toast(msg, tone = 'ok') {
+  clearTimeout(toastTimer);
   S.toast = { msg, icon: tone === 'bad' ? Ico(I.warn, 16) : Ico(I.check, 14) }; render();
-  setTimeout(() => { if (S.toast && S.toast.msg === msg) { S.toast = null; render(); } }, 2400);
+  toastTimer = setTimeout(() => { if (S.toast && S.toast.msg === msg) { S.toast = null; render(); } }, 2400);
 }
 
 /* ===================== data cache ======================================= */
@@ -582,9 +597,11 @@ const ItemRow = (m, vendor) => {
   const inCart = S.cart.filter((l) => l.itemId === m.id).reduce((a, l) => a + l.qty, 0);
   const available = m.available !== false;
   const rating = ratingLabel(m.rating);
+  const vegAttr = m.veg === true ? 'veg' : m.veg === false ? 'nonveg' : 'unknown';
+  const searchKey = `${m.name || ''} ${m.description || ''} ${sectionFor(m) || ''}`.toLowerCase();
   return `
-  <div class="item ${available ? '' : 'unavailable'}">
-    <div class="grow item-main">
+  <div class="item ${available ? '' : 'unavailable'}" data-menu-item data-veg="${vegAttr}" data-q="${esc(searchKey)}">
+    <div class="grow item-main item-tap" role="button" tabindex="0" data-act="openItem" data-item="${esc(m.id)}" aria-label="View ${esc(m.name)} details">
       <div class="row g2" style="margin-bottom:3px">${m.veg === null || m.veg === undefined ? '' : VegMark(m.veg)}
         ${!available ? '<span class="status-off">Unavailable</span>' : ''}
       </div>
@@ -598,7 +615,7 @@ const ItemRow = (m, vendor) => {
       ${!available ? `<div class="t-xs" style="color:var(--warn);margin-top:6px">The counter has marked this out of stock.</div>` : ''}
     </div>
     <div class="item-thumbwrap">
-      ${DishTile(m)}
+      <div class="item-tap" role="button" tabindex="-1" data-act="openItem" data-item="${esc(m.id)}" aria-hidden="true">${DishTile(m)}</div>
       ${!available
         ? `<span class="item-add item-add-off">Sold out</span>`
         : !vendor.open
@@ -1497,6 +1514,22 @@ function ScrMenu() {
       ${cats.map((cat, i) => `<button class="chip" data-act="jumpcat" data-cat="${i}" ${i === 0 ? 'aria-pressed="true"' : ''}><span>${esc(cat)}</span><span class="ee-catcount">${items.filter((m) => sectionFor(m) === cat).length}</span></button>`).join('')}
     </nav>` : '<div class="ee-catrail-empty"></div>'}
     <div class="stack g5 ee-menu-main">
+      ${items.length ? `<div class="ee-menu-tools">
+        <label class="ee-menu-search">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+          <input type="search" class="ee-menu-search-in" data-menu-search placeholder="Search dishes in ${esc(c.name)}…" value="${esc(S.menuQuery || '')}" aria-label="Search dishes">
+        </label>
+        <div class="ee-veg-pills" role="group" aria-label="Dietary filter">
+          <button type="button" class="chip" data-act="menuVeg" data-veg="all" aria-pressed="${(S.menuVeg || 'all') === 'all'}">All</button>
+          <button type="button" class="chip" data-act="menuVeg" data-veg="veg" aria-pressed="${S.menuVeg === 'veg'}"><span class="ee-dot-veg"></span>Veg</button>
+          <button type="button" class="chip" data-act="menuVeg" data-veg="nonveg" aria-pressed="${S.menuVeg === 'nonveg'}"><span class="ee-dot-nonveg"></span>Non-veg</button>
+        </div>
+      </div>
+      <div class="empty ee-menu-empty" id="menu-no-match" hidden>
+        <div class="t-h2">No dishes match</div>
+        <p class="t-sm muted">Try a different keyword or clear the dietary filter.</p>
+        <button type="button" class="btn btn-secondary btn-sm" data-act="menuClear" style="margin-top:10px">Clear filters</button>
+      </div>` : ''}
       ${items.length ? cats.map((cat, i) => {
         /* Every section gets the same heading, in both cafés: a real heading
            (h2) a screen reader can jump between, with how many dishes follow. */
@@ -3304,6 +3337,39 @@ function Sheet() {
     </form>`;
   }
 
+  if (n === 'item') {
+    const { item: m, vendor: v } = S.sheet;
+    const inCart = S.cart.filter((l) => l.itemId === m.id).reduce((a, l) => a + l.qty, 0);
+    const available = m.available !== false;
+    const rating = ratingLabel(m.rating);
+    body = `<div class="sheet-body stack g4 ee-dish-sheet">
+      <div class="ee-dish-hero">${DishTile(m)}</div>
+      <div class="stack g2">
+        <div class="row g2">
+          ${m.veg === null || m.veg === undefined ? '' : VegMark(m.veg)}
+          <span class="t-xs muted">${esc(sectionFor(m) || 'Menu')}</span>
+          ${!available ? '<span class="status-off">Unavailable</span>' : !v.open ? '<span class="badge badge-warn">Café closed</span>' : ''}
+        </div>
+        <h2 class="t-h1">${esc(m.name)}</h2>
+        <div class="row g3">
+          <span class="money" style="font-size:1.15rem;color:var(--accent-text)">${money(m.price_paise)}</span>
+          ${m.prep_minutes ? `<span class="t-xs muted">· ${m.prep_minutes} min prep</span>` : ''}
+          ${rating.empty ? '' : `<span class="t-xs muted">· ★ ${rating.text} (${rating.count})</span>`}
+        </div>
+        ${m.description ? `<p class="t-sm" style="color:var(--text-2);line-height:1.55">${esc(m.description)}</p>` : `<p class="t-sm muted">Prepared fresh at ${esc(v.name)}.</p>`}
+      </div>
+    </div>
+    <div class="sheet-foot">
+      ${!available
+        ? `<button class="btn btn-secondary btn-lg btn-block" disabled>Out of stock</button>`
+        : !v.open
+          ? `<div class="stack g2"><div class="t-xs muted" style="text-align:center">${esc(v.statusDetail || `${v.name} is closed right now.`)}</div><button class="btn btn-secondary btn-lg btn-block" data-act="closeSheet">Done browsing</button></div>`
+          : inCart
+            ? `<div class="between g3"><div class="qty"><button data-act="step" data-item="${m.id}" data-d="-1" aria-label="Remove one">−</button><span>${inCart}</span><button data-act="step" data-item="${m.id}" data-d="1" aria-label="Add one">+</button></div><button class="btn btn-primary btn-lg grow" data-act="closeSheet">Done · ${money(m.price_paise * inCart)}</button></div>`
+            : `<button class="btn btn-primary btn-lg btn-block" data-act="addFromSheet" data-item="${m.id}">Add to cart · ${money(m.price_paise)}</button>`}
+    </div>`;
+  }
+
   if (n === 'newcart') {
     body = `<div class="sheet-body stack g4">
       <div class="stack g1"><h2 class="t-h1">Start a new cart?</h2>
@@ -3442,6 +3508,7 @@ function render(fresh = false) {
   if (document.body?.style) document.body.style.overflow = S.sheet ? 'hidden' : '';
   /* Maps are drawn once the markup they attach to is on the page. */
   paintMaps();
+  if (S.route === 'menu') filterMenuDOM();
   /* If this render put an active delivery on screen, the partner's position
      goes to the server while they carry it - and stops as soon as it is not
      on screen any more. */
@@ -3536,6 +3603,32 @@ document.addEventListener('click', async (e) => {
       const r = cache[`menu:${S.params.caf}`];
       const it = r?.v?.items.find((m) => m.id === a.item);
       if (it) { addToCart(it, cafVM(r.v.vendor)); }
+      break;
+    }
+    case 'openItem': {
+      const r = cache[`menu:${S.params.caf}`];
+      const it = r?.v?.items.find((m) => m.id === a.item);
+      if (it) setSheet('item', { item: it, vendor: cafVM(r.v.vendor) });
+      break;
+    }
+    case 'addFromSheet': {
+      const r = cache[`menu:${S.params.caf}`];
+      const it = r?.v?.items.find((m) => m.id === a.item);
+      if (it) { addToCart(it, cafVM(r.v.vendor)); setSheet(null); }
+      break;
+    }
+    case 'menuVeg': {
+      S.menuVeg = a.veg || 'all';
+      document.querySelectorAll('.ee-veg-pills [data-veg]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.veg === S.menuVeg)));
+      filterMenuDOM();
+      break;
+    }
+    case 'menuClear': {
+      S.menuQuery = ''; S.menuVeg = 'all';
+      const q = document.querySelector('[data-menu-search]');
+      if (q) q.value = '';
+      document.querySelectorAll('.ee-veg-pills [data-veg]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.veg === 'all')));
+      filterMenuDOM();
       break;
     }
     case 'bump': bump(+a.i, +a.d); break;
@@ -4170,6 +4263,12 @@ document.addEventListener('input', (e) => {
   if (co?.dataset.co === 'blockId' || ad?.dataset.addr === 'blockId' || pe?.dataset.pl === 'blockId') render();
   else if (pe?.dataset.pl === 'label' || co?.dataset.co === 'label') syncSaveButtons();
 
+  const ms = e.target.closest?.('[data-menu-search]');
+  if (ms) {
+    S.menuQuery = ms.value;
+    filterMenuDOM();
+    return;
+  }
   const rb = e.target.closest?.('[data-review-body]');
   if (rb) {
     const [orderId, target] = rb.dataset.reviewBody.split(':');
@@ -4194,9 +4293,33 @@ document.addEventListener('change', async (e) => {
   }
 });
 
+function filterMenuDOM() {
+  const q = (S.menuQuery || '').trim().toLowerCase();
+  const veg = S.menuVeg || 'all';
+  let totalVisible = 0;
+  document.querySelectorAll('.ee-menu .menusec').forEach((sec) => {
+    let secVisible = 0;
+    sec.querySelectorAll('[data-menu-item]').forEach((card) => {
+      const okVeg = veg === 'all' || card.dataset.veg === veg;
+      const okQ = !q || (card.dataset.q || '').includes(q);
+      const show = okVeg && okQ;
+      card.hidden = !show;
+      if (show) secVisible += 1;
+    });
+    sec.hidden = secVisible === 0;
+    totalVisible += secVisible;
+  });
+  const empty = document.getElementById('menu-no-match');
+  if (empty) empty.hidden = totalVisible > 0;
+}
+
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && S.sheet) { setSheet(null); return; }
-  if (e.key === 'Enter' && !e.shiftKey && e.target.id === 'ai-in') { e.preventDefault(); aiSend(); }
+  if (e.key === 'Enter' && !e.shiftKey && e.target.id === 'ai-in') { e.preventDefault(); aiSend(); return; }
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('.item-tap[data-act="openItem"]')) {
+    e.preventDefault();
+    e.target.click();
+  }
 });
 
 /* ---------- the two checkouts --------------------------------------------
