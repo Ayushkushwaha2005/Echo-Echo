@@ -112,7 +112,7 @@ test('the order page names the customer, and the partner only for partners.view'
 /* ---------- the browser helpers ------------------------------------------- */
 
 test('the four tabs are the reference tabs, in order', () => {
-  assert.deepEqual(ORDER_TABS.map(([, l]) => l), ['All Order', 'Summary', 'Completed', 'Cancelled']);
+  assert.deepEqual(ORDER_TABS.map(([, l]) => l), ['All Orders', 'Summary', 'Completed', 'Cancelled']);
 });
 
 test('the row menu offers refund only to orders.override, only for a paid order that is not refunded', () => {

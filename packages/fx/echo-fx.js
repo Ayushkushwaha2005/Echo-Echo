@@ -1,4 +1,4 @@
-function Mn(n) {
+﻿function Mn(n) {
   if (n === void 0)
     throw new ReferenceError("this hasn't been initialised - super() hasn't been called");
   return n;
@@ -1089,7 +1089,7 @@ var je = /* @__PURE__ */ (function(n) {
     var a;
     typeof i == "number" && (s.duration = i, i = s, s = null), a = n.call(this, o ? i : Pi(i)) || this;
     var l = a.vars, u = l.duration, c = l.delay, h = l.immediateRender, d = l.stagger, f = l.overwrite, g = l.keyframes, p = l.defaults, m = l.scrollTrigger, x = i.parent || ze, T = (bt(r) || hf(r) ? Fn(r[0]) : "length" in i) ? [r] : en(r), w, v, b, D, _, M, A, S;
-    if (a._targets = T.length ? _l(T) : Gi("GSAP target " + r + " not found. https://gsap.com", !qt.nullTargetWarn) || [], a._ptLookup = [], a._overwrite = f, g || d || _s(u) || _s(c)) {
+    if (a._targets = T.length ? _l(T) : Gi("GSAP target " + r + " not found. gsap", !qt.nullTargetWarn) || [], a._ptLookup = [], a._overwrite = f, g || d || _s(u) || _s(c)) {
       i = a.vars;
       var R = i.easeReverse || i.yoyoEase;
       if (w = a.timeline = new Et({
@@ -1869,7 +1869,7 @@ var Au, Wn, Gr, Sl, hr, Mu, Al, ng = function() {
   		}
   	}
   	cache.classPT = plugin._pt = new PropTween(plugin._pt, target, "className", 0, 0, _renderClassName, data, 0, -11);
-  	if (style.cssText !== cssText) { //only apply if things change. Otherwise, in cases like a background-image that's pulled dynamically, it could cause a refresh. See https://gsap.com/forums/topic/20368-possible-gsap-bug-switching-classnames-in-chrome/.
+  	if (style.cssText !== cssText) { //only apply if things change. Otherwise, in cases like a background-image that's pulled dynamically, it could cause a refresh. See gsap docs.
   		style.cssText = cssText; //we recorded cssText before we swapped classes and ran _getAllStyles() because in cases when a className tween is overwritten, we remove all the related tweening properties from that class change (otherwise class-specific stuff can't override properties we've directly set on the target's style object due to specificity).
   	}
   	_parseTransform(target, true); //to clear the caching of transforms
