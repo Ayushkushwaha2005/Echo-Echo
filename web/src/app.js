@@ -3513,9 +3513,15 @@ function render(fresh = false) {
      goes to the server while they carry it - and stops as soon as it is not
      on screen any more. */
   if (S.route === 'partner') {
-    const p2 = cache.partner?.v;
-    const carrying = p2?.mine?.orders?.find((o) => ['assigned', 'picked_up'].includes(o.state));
-    shareWhileCarrying(carrying?.id || null);
+    /* Only a loaded answer decides. While the partner data is being fetched
+       again (dropped after an action, a revisit or a live update) there is no
+       answer yet, and "not loaded" must not read as "no delivery in hand": that
+       would cancel a share the partner has just started. */
+    const entry = cache.partner;
+    if (entry?.ok) {
+      const carrying = entry.v?.mine?.orders?.find((o) => ['assigned', 'picked_up'].includes(o.state));
+      shareWhileCarrying(carrying?.id || null);
+    }
   } else if (sharingFor) {
     stopSharing();
   }
