@@ -1,4 +1,4 @@
-/* ==========================================================================
+﻿/* ==========================================================================
    THE CHECKOUT SPOT PICKER ON GOOGLE MAPS (and its OpenStreetMap fallback).
 
    Real production bundle, real API, disposable database. Google itself is
@@ -54,7 +54,7 @@ const FAKE_GOOGLE = `(() => {
     get content() { return this._c; }
     set map(m) { this._map = m; if (m) this._attach(); else this._c?.remove(); }
     get map() { return this._map; }
-    _attach() { this._c.style.cursor = 'pointer'; this._c.onclick = (e) => { e.stopPropagation(); this.trigger('click', {}); }; this._map.el.append(this._c); }
+    _attach() { this._c.style.cursor = 'pointer'; this._c.style.position = 'relative'; this._c.style.display = 'inline-block'; this._c.onclick = (e) => { e.stopPropagation(); this.trigger('click', {}); }; this._map.el.append(this._c); }
   }
   /* Laid out exactly as Google's real libraries are (checked on production):
      LatLngBounds, LatLng and ControlPosition are in 'core', NOT in 'maps'. */
