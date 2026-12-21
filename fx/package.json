@@ -1,0 +1,17 @@
+﻿{
+  "name": "echo-fx",
+  "private": true,
+  "type": "module",
+  "description": "Source of packages/fx/ - the GSAP and Motion layer. Output is committed, so deploys need no install. fx/stage-archive holds the disabled WebGL hero (needs three, @react-three/fiber, react, react-dom to build).",
+  "scripts": {
+    "build": "vite build",
+    "dev": "vite build --watch"
+  },
+  "dependencies": {
+    "gsap": "^3.15.1",
+    "motion": "^15.0.3"
+  },
+  "devDependencies": {
+    "vite": "^7.0.0"
+  }
+}

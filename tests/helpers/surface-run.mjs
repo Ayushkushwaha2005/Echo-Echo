@@ -161,6 +161,10 @@ define({
   alert: noop, confirm: () => false, prompt: () => null,
   requestAnimationFrame: (fn) => setTimeout(fn, 0),
   cancelAnimationFrame: clearTimeout,
+  addEventListener: noop, removeEventListener: noop, dispatchEvent: () => true,
+  MutationObserver: class { observe() {} disconnect() {} takeRecords() { return []; } },
+  IntersectionObserver: class { observe() {} disconnect() {} unobserve() {} takeRecords() { return []; } },
+  ResizeObserver: class { observe() {} disconnect() {} unobserve() {} },
 });
 define({ window: globalThis, self: globalThis });
 globalThis.window.document = documentStub;

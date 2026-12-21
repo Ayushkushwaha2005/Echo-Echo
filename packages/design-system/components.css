@@ -5,7 +5,7 @@
 
 *, *::before, *::after { box-sizing: border-box; }
 
-html { -webkit-text-size-adjust: 100%; }
+html { -webkit-text-size-adjust: 100%; touch-action: manipulation; }
 
 body {
   margin: 0;
@@ -16,9 +16,14 @@ body {
   line-height: var(--lh-body);
   -webkit-font-smoothing: antialiased;
   font-feature-settings: "ss01" 1;
+  touch-action: manipulation;
 }
 
-button, input, textarea, select { font: inherit; color: inherit; }
+button, input, textarea, select { font: inherit; color: inherit; touch-action: manipulation; }
+a, [role="button"], [role="tab"], summary, label { touch-action: manipulation; }
+@media (max-width: 1023.98px) {
+  input:not([type="checkbox"]):not([type="radio"]), select, textarea { font-size: max(16px, 1rem) !important; }
+}
 button { cursor: pointer; border: 0; background: none; }
 a { color: var(--accent-text); text-decoration: none; }
 ul, ol { margin: 0; padding: 0; list-style: none; }
@@ -888,3 +893,4 @@ label:hover > .m3s:not(.is-disabled) .m3s-halo, .m3s:not(.is-disabled):hover .m3
 .cts-track[aria-checked="true"] .cts-icon-sun { display: none; }
 .cts-track[aria-checked="true"] .cts-icon-moon { display: block; }
 @media (prefers-reduced-motion: reduce) { .cts-track { transition: none; } }
+}

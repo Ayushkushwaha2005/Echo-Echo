@@ -20,11 +20,15 @@ import { lockup } from '../../brand/logo.js';
 import { mountChat } from '../../packages/ui/team-chat.js';
 import { Switch, bindSwitches } from '../../packages/ui/switch.js';
 import { ThemeSwitch, bindThemeSwitch } from '../../packages/ui/theme-switch.js';
+import { initLiquid } from '../../packages/ui/liquid.js';
+initLiquid();
 
 const root = document.getElementById('app');
 restoreTheme();
 bindThemeSwitch();
 bindSwitches();
+/* The motion layer (GSAP + Motion). Decorative: if it fails to load, nothing changes. */
+import('../../packages/fx/echo-fx.js').then((m) => m.boot('shop')).catch(() => { /* decorative */ });
 
 const S = { route: 'orders', vendor: null, vendorId: null, canPrice: false };
 

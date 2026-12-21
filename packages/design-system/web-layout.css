@@ -92,12 +92,12 @@
 @media (min-width: 1024px) {
   .site .ee-hero {
     grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr); align-items: center;
-    padding: var(--s-8) var(--s-6) var(--s-7); min-height: 560px;
+    padding: var(--s-8) var(--s-6) var(--s-7); min-height: 520px; gap: var(--s-6);
   }
-  .site .ee-hero-art { height: 520px; }
-  .site .ee-plate { right: -26%; top: -4%; width: 108%; }
-  .site .ee-plate-sm { left: -8%; bottom: 10%; width: 42%; }
-  .site .ee-after { padding-inline: var(--s-6); }
+  .site .ee-hero-art { height: 460px; overflow: visible; }
+  .site .ee-plate { right: 0; top: 0; bottom: 0; margin-block: auto; width: min(88%, 420px); }
+  .site .ee-plate-sm { left: 0; bottom: 6%; width: min(38%, 176px); }
+  .site .ee-after { padding-inline: var(--s-6); margin-top: var(--s-5); }
 }
 
 /* Tonight's picks: words left, the dish's plate bleeding off the right */
@@ -123,16 +123,20 @@
   .site .ee-pick-img { width: 50%; aspect-ratio: auto; border-radius: 50% 0 0 50%; }
 }
 
-/* The partner band */
+/* The partner band: consistent rose brand surface in both light and dark themes */
 .site .ee-band {
+  position: relative; z-index: 2;
   display: flex; flex-wrap: wrap; align-items: center; gap: 6px 24px; width: 100%; text-align: left;
-  padding: 22px 26px; border-radius: 20px; background: var(--accent-hover); color: var(--text-on-rose);
+  padding: 24px 28px; border-radius: 22px; background: var(--accent-hover); color: var(--text-on-rose);
+  border: 1px solid color-mix(in srgb, #fff 16%, transparent);
 }
 .site .ee-band-h { font-family: var(--font-display); font-size: 1.35rem; font-weight: 700; letter-spacing: -0.02em; }
-.site .ee-band-p { font-size: var(--t-sm); opacity: .9; flex: 1 1 260px; }
-.site .ee-band-cta { font-weight: 700; font-size: var(--t-sm); }
-:root[data-theme="dark"] .site .ee-band { background: var(--ok); color: #0B0F14; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .site .ee-band { background: var(--ok); color: #0B0F14; } }
+.site .ee-band-p { font-size: var(--t-sm); opacity: .92; flex: 1 1 260px; }
+.site .ee-band-cta { font-weight: 700; font-size: var(--t-sm); white-space: nowrap; }
+:root[data-theme="dark"] .site .ee-band { background: linear-gradient(135deg, #2A161F 0%, #3A1D29 100%); color: #FFF5F7; border-color: rgba(236,106,141,.28); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .site .ee-band { background: linear-gradient(135deg, #2A161F 0%, #3A1D29 100%); color: #FFF5F7; border-color: rgba(236,106,141,.28); } }
+:root[data-theme="dark"] .site .ee-band .ee-band-cta { color: #F79BB3; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .site .ee-band .ee-band-cta { color: #F79BB3; } }
 
 /* ---------- Home (signed in) ----------------------------------------------- */
 .site .homehead { padding-top: var(--s-6); }
@@ -198,6 +202,35 @@
 .site .ee-hours summary { cursor: pointer; list-style: none; }
 .site .ee-hours summary::-webkit-details-marker { display: none; }
 .site .ee-menu .menucat { font-family: var(--font-display); font-size: 1.6rem; letter-spacing: -0.02em; }
+.site .ee-menu-tools {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px;
+  padding: 6px 0 4px;
+}
+.site .ee-menu-search {
+  flex: 1 1 240px; display: flex; align-items: center; gap: 9px;
+  height: 42px; padding: 0 14px; border-radius: 12px;
+  background: var(--surface); border: 1px solid var(--line-strong); color: var(--text-muted);
+  transition: border-color .16s ease, box-shadow .16s ease;
+}
+.site .ee-menu-search:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-ring); color: var(--accent); }
+.site .ee-menu-search-in {
+  flex: 1; min-width: 0; border: 0; outline: 0; background: none; font: inherit; font-size: var(--t-sm); color: var(--text);
+}
+.site .ee-menu-search-in::placeholder { color: var(--text-muted); }
+.site .ee-veg-pills { display: flex; align-items: center; gap: 6px; flex: none; }
+.site .ee-veg-pills .chip { display: inline-flex; align-items: center; gap: 6px; height: 38px; padding-inline: 14px; border-radius: 999px; font-size: var(--t-xs); font-weight: 600; }
+.site .ee-dot-veg, .site .ee-dot-nonveg { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+.site .ee-dot-veg { background: var(--veg-500); }
+.site .ee-dot-nonveg { background: var(--nonveg-500); }
+.site .item-tap { cursor: pointer; }
+.site .item-tap:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 10px; }
+.site .ee-menu-empty[hidden] { display: none; }
+.site .ee-dish-sheet .ee-dish-hero {
+  width: 100%; border-radius: 20px; overflow: hidden; aspect-ratio: 16 / 10;
+  background: var(--bg-sunken);
+}
+.site .ee-dish-sheet .ee-dish-hero .item-thumb { width: 100% !important; height: 100% !important; border-radius: 20px !important; }
+.site .ee-dish-sheet .ee-dish-hero img { width: 100%; height: 100%; object-fit: cover; }
 @media (min-width: 1024px) {
   .site .ee-menuhero-in { padding: var(--s-8) var(--s-6) var(--s-6); min-height: 220px; }
   .site .ee-menu-layout { grid-template-columns: 180px minmax(0, 1fr) 320px; gap: var(--s-6); padding: var(--s-6); align-items: start; }
@@ -273,8 +306,8 @@
 
 /* ---------- Deliver -------------------------------------------------------- */
 .site .ee-bandhero { background: var(--accent-hover); color: var(--text-on-rose); }
-:root[data-theme="dark"] .site .ee-bandhero { background: #16210E; color: var(--text); }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .site .ee-bandhero { background: #16210E; color: var(--text); } }
+:root[data-theme="dark"] .site .ee-bandhero { background: linear-gradient(135deg, #24131B 0%, #17121A 100%); color: var(--text); border-bottom: 1px solid rgba(236,106,141,.18); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .site .ee-bandhero { background: linear-gradient(135deg, #24131B 0%, #17121A 100%); color: var(--text); border-bottom: 1px solid rgba(236,106,141,.18); } }
 .site .ee-bandhero-in { display: flex; flex-direction: column; gap: var(--s-4); padding: var(--s-5) var(--s-4) var(--s-7); }
 .site .ee-bandhero .ee-display, .site .ee-bandhero .ee-lede, .site .ee-bandhero .ee-kicker, .site .ee-bandhero .ee-back { color: inherit; }
 .site .ee-bandhero .ee-lede, .site .ee-bandhero-note { opacity: .9; }

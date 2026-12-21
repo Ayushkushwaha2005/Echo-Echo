@@ -153,12 +153,14 @@ test('Switch styles keep the supplied numbers, focus ring and reduced motion', (
   assert.match(css, /prefers-reduced-motion: reduce[\s\S]*transition: none/);
 });
 
-test('the light/dark switch keeps the flat toggle look and motion, once per screen, everywhere', () => {
+test('the light/dark switch keeps the supplied look and motion, once per screen, everywhere', () => {
   const css = CSS.slice(CSS.indexOf('LIGHT / DARK SWITCH'));
   assert.match(css, /height: 30px; width: 52px; border-radius: 999px; padding: 3px/);
   assert.match(css, /height: 22px; width: 22px/);
-  assert.match(THEME, /-400 \* \(x - to\) - 40 \* v/, 'critically damped spring: stiffness 400, damping 40');
+  assert.match(css, /\.cts-groove, \.cts-gloss, \.cts-ao, \.cts-shine, \.cts-particles, \.cts-bg \{ display: none; \}/);
+  assert.match(THEME, /-400 \* \(x - to\) - 40 \* v/, 'critically damped spring: no bounce');
   assert.match(THEME, /const TRAVEL = 22;/);
+  assert.match(THEME, /dark \? 0\.5 : 0\.6 \+ i \* 0\.1/, 'particle durations');
   assert.match(THEME, /role="switch" aria-checked="\$\{dark\}"/);
   assert.match(THEME, /aria-label="Switch to \$\{dark \? 'light' : 'dark'\} mode"/);
   assert.match(THEME, /localStorage\.setItem\(KEY, next\)/, 'the choice persists');

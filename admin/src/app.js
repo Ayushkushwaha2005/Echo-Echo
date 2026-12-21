@@ -28,10 +28,14 @@ import { mountChat } from '../../packages/ui/team-chat.js';
 import { CafPhoto, DishTile, dishImage, onImageError } from '../../packages/ui/photo-tiles.js';
 import { availabilityUpdate } from '../../packages/ui/cafe-availability.js';
 import { Switch, bindSwitches } from '../../packages/ui/switch.js';
+import { initLiquid } from '../../packages/ui/liquid.js';
+initLiquid();
 import { ThemeSwitch, bindThemeSwitch } from '../../packages/ui/theme-switch.js';
 import { DAY_NAMES, weekFrom, hasSchedule, isOvernight, setAll, applyHours, copyDay, problems, summary } from '../../packages/ui/weekly-hours.js';
 
 const root = document.getElementById('app');
+/* The motion layer (GSAP + Motion). Decorative: if it fails to load, nothing changes. */
+import('../../packages/fx/echo-fx.js').then((m) => m.boot('admin')).catch(() => { /* decorative */ });
 
 const S = { route: 'overview', vendorId: null, userId: null, caseId: null, parentId: null,
             orderFilter: {}, orderPage: 1, payFilter: {}, payPage: 1 };
@@ -117,6 +121,8 @@ const ICON = {
   clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
   dots: '<circle cx="12" cy="5.5" r="1.4" fill="currentColor"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/><circle cx="12" cy="18.5" r="1.4" fill="currentColor"/>',
   check: '<circle cx="12" cy="12" r="8.5"/><path d="M8.5 12.2l2.4 2.4 4.6-5"/>',
+  bars: '<path d="M4 7h16M4 12h16M4 17h16"/>',
+  x: '<path d="M6 6l12 12M18 6L6 18"/>',
 };
 /* Campus Control keeps its own light/dark choice, so switching it never
    changes the public website's theme in the same browser. */
@@ -142,21 +148,24 @@ const icon = (k, size = 19) => `<svg viewBox="0 0 24 24" width="${size}" height=
 const ROLE_LABEL = { platform_owner: 'Owner', platform_admin: 'Administrator', support: 'Support' };
 const navLabel = (r) => NAV.find(([k]) => k === r)?.[1] || 'Overview';
 
+const NO_SEARCH_ROUTES = new Set(['platform', 'audit', 'reliability', 'privacy', 'approvals', 'admins', 'sessions', 'profile', 'website', 'reports', 'chat']);
 function render() {
   if (!allowed(S.route)) S.route = 'overview';
   let collapsed = false;
   try { collapsed = localStorage.getItem('cc-rail') === 'collapsed'; } catch { /* storage blocked */ }
-  /* One source for the signed-in administrator's name: My Profile's display
-     name from /auth/me, falling back to the account's own name. */
   const name = myName();
   const role = session.roles.map((r) => ROLE_LABEL[r]).filter(Boolean)[0] || 'Staff';
   root.innerHTML = `
-    <div class="cc${collapsed ? ' cc-collapsed' : ''}">
+    <div class="cc${collapsed ? ' cc-collapsed' : ''}" data-route="${esc(S.route)}"${NO_SEARCH_ROUTES.has(S.route) ? ' data-no-search="1"' : ''}>
       <div class="cc-frame">
-        <aside class="cc-rail" aria-label="Campus Control">
-          <div class="cc-brand">
-            ${logo({ size: 40, alt: '', className: 'brand-logo brand-logo-nav', eager: true })}
-            <span class="cc-brand-name">ECHO ECHO ADMIN</span>
+        <div class="cc-drawer-scrim" data-act="closeNavDrawer" aria-hidden="true"></div>
+        <aside class="cc-rail" id="cc-rail" aria-label="Campus Control">
+          <div class="cc-rail-head">
+            <div class="cc-brand">
+              ${logo({ size: 36, alt: '', className: 'brand-logo brand-logo-nav', eager: true })}
+              <span class="cc-brand-name">ECHO ECHO ADMIN</span>
+            </div>
+            <button type="button" class="cc-iconbtn cc-drawer-close" data-act="closeNavDrawer" aria-label="Close navigation">${icon('x')}</button>
           </div>
           <nav class="cc-nav" aria-label="Pages">
             ${NAV_GROUPS.map(([group, items]) => {
@@ -171,6 +180,11 @@ function render() {
           </div>
         </aside>
         <main class="cc-main">
+          <header class="cc-mobile-bar">
+            <button type="button" class="cc-iconbtn cc-menu-trigger" data-act="openNavDrawer" aria-label="Open navigation" aria-controls="cc-rail" aria-expanded="false">${icon('bars')}</button>
+            <div class="cc-mobile-title">${esc(navLabel(S.route))}</div>
+            <div class="cc-mobile-actions" id="cc-mobile-actions"></div>
+          </header>
           <header class="cc-top">
             <form class="cc-search" data-form="search" role="search">
               ${icon('search', 17)}
@@ -292,6 +306,16 @@ const SCREENS = {
    .railbtn and .chip style. Called on every route change. */
 function markNav() {
   const here = S.route === 'order' ? 'orders' : S.route;
+  const cc = root.querySelector('.cc');
+  if (cc) {
+    cc.dataset.route = S.route;
+    if (NO_SEARCH_ROUTES.has(S.route)) cc.setAttribute('data-no-search', '1');
+    else cc.removeAttribute('data-no-search');
+    cc.classList.remove('cc-drawer-open');
+    root.querySelector('.cc-menu-trigger')?.setAttribute('aria-expanded', 'false');
+  }
+  const mt = root.querySelector('.cc-mobile-title');
+  if (mt) mt.textContent = navLabel(S.route);
   root.querySelectorAll('.cc-navbtn[data-route]').forEach((b) => {
     if (b.dataset.route === here) b.setAttribute('aria-current', 'page');
     else b.removeAttribute('aria-current');
@@ -822,11 +846,11 @@ async function scrMenu() {
   if (!vs.length) { view().innerHTML = EmptyState('No cafeterias yet.', 'Add one first.'); return; }
   S.vendorId = S.vendorId && vs.some((v) => v.id === S.vendorId) ? S.vendorId : vs[0].id;
   head().innerHTML = `
-    <select class="input" data-act="pickVendor" aria-label="Café" style="max-width:220px">
+    <select class="input" data-act="pickVendor" aria-label="Café" style="max-width:170px">
       ${vs.map((v) => `<option value="${v.id}" ${v.id === S.vendorId ? 'selected' : ''}>${esc(v.name)}</option>`).join('')}
     </select>
     <button class="btn btn-secondary btn-sm" data-act="categories">Categories</button>
-    <button class="btn btn-secondary btn-sm" data-act="bulkPrices">Change several prices</button>
+    <button class="btn btn-secondary btn-sm" data-act="bulkPrices">Bulk prices</button>
     <button class="btn btn-primary btn-sm" data-act="newItem">Add food</button>`;
   await paintMenu();
 }
@@ -1552,7 +1576,7 @@ async function scrSupport() {
 }
 
 async function scrPlatform() {
-  setTitle('Platform', 'Feature flags, fees and integration status.');
+  setTitle('Platform settings', 'Feature flags, fees and integration status.');
   head().innerHTML = '';
   await panel(view(), async () => ({ ...(await quad.flags()), ready: await quad.readiness() }), (d) => `
     <section class="card card-pad">
@@ -4456,6 +4480,18 @@ Object.assign(ACTIONS, WZ_ACTIONS, {
     const c = document.querySelector('.cc');
     c.classList.toggle('cc-collapsed');
     try { localStorage.setItem('cc-rail', c.classList.contains('cc-collapsed') ? 'collapsed' : 'open'); } catch { /* storage blocked */ }
+  },
+  openNavDrawer: () => {
+    const c = document.querySelector('.cc');
+    if (!c) return;
+    c.classList.add('cc-drawer-open');
+    document.querySelector('.cc-menu-trigger')?.setAttribute('aria-expanded', 'true');
+  },
+  closeNavDrawer: () => {
+    const c = document.querySelector('.cc');
+    if (!c) return;
+    c.classList.remove('cc-drawer-open');
+    document.querySelector('.cc-menu-trigger')?.setAttribute('aria-expanded', 'false');
   },
   profileMenu: (t) => {
     const m = document.getElementById('profile-menu');

@@ -1,4 +1,4 @@
-/* ==========================================================================
+﻿/* ==========================================================================
    THE CHECKOUT SPOT PICKER ON GOOGLE MAPS (and its OpenStreetMap fallback).
 
    Real production bundle, real API, disposable database. Google itself is

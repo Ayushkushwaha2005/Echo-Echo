@@ -1,69 +1,316 @@
 /* ==========================================================================
-   ECHO ECHO — LIQUID GLASS (phones; Dec 2026)
+   ECHO ECHO — LIQUID GLASS (Mobile + PC, Dec 2026)
 
-   An iOS-style "liquid glass" layer for the student site on screens below
-   1024px. Desktop keeps the calm matte glass from effects.css.
+   One calibrated iOS-style "liquid glass" material system across both phone
+   and desktop viewports:
+     · Mobile (< 1024px): floating tab bar, scrolled header, sheets, toasts,
+       segmented controls, category rail, cart bar.
+     · Desktop (>= 1024px): appropriately applied to floating & interactive
+       chrome ONLY (header, top-nav capsule, segmented controls, dietary
+       pills, sticky cart card, dialogs, toasts, admin search/menus/tabs).
+       Scrolling content cards stay fast and solid.
 
-   The material is built from cheap parts only: one backdrop blur with a
-   saturation lift, a top specular edge, a thin light rim and a soft inner
-   glow, all drawn with gradients and inset shadows. Edge refraction (a real
-   lens) is added only on the tab bar, and only on capable Chromium phones
-   (html.lg-lens, set by packages/ui/liquid.js).
+   Material: single backdrop blur + saturation lift, top specular catch,
+   bottom subtle rim, inner glow, crisp depth shadow. Zero heavy shaders.
 
-   Tiers (set by liquid.js on <html>):
-     lg-lite   low-end phones, data saver, reduced transparency: smaller blur,
-               no lens, no grain, no glow layers
+   Tiers (set by packages/ui/liquid.js on <html>):
+     lg-lite   low-end devices, data saver, reduced transparency
      (default) full material
-     lg-lens   full material + refraction on the tab bar
+     lg-lens   capable Chromium devices
    ========================================================================== */
 
-@media (max-width: 1023.98px) {
-  :root {
-    --lg-blur: 16px;
-    --lg-sat: 1.8;
-    --lg-fill: rgba(255, 255, 255, .34);
-    --lg-fill-strong: rgba(255, 255, 255, .58);
-    --lg-sheen: linear-gradient(180deg, rgba(255,255,255,.55) 0%, rgba(255,255,255,.10) 42%, rgba(255,255,255,0) 60%, rgba(255,255,255,.08) 100%);
-    --lg-edge-hi: rgba(255, 255, 255, .95);
-    --lg-edge-lo: rgba(255, 255, 255, .25);
-    --lg-rim: rgba(255, 255, 255, .45);
-    --lg-glow: rgba(255, 255, 255, .55);
-    --lg-shadow: 0 10px 30px -8px rgba(23, 18, 26, .25), 0 2px 6px rgba(23, 18, 26, .08);
-    --lg-text: var(--text);
-    --lg-bubble: rgba(255, 255, 255, .62);
-  }
-  :root[data-theme="dark"] {
-    --lg-fill: rgba(40, 40, 46, .34);
-    --lg-fill-strong: rgba(30, 30, 34, .62);
-    --lg-sheen: linear-gradient(180deg, rgba(255,255,255,.20) 0%, rgba(255,255,255,.04) 42%, rgba(255,255,255,0) 60%, rgba(255,255,255,.05) 100%);
-    --lg-edge-hi: rgba(255, 255, 255, .42);
-    --lg-edge-lo: rgba(255, 255, 255, .08);
-    --lg-rim: rgba(255, 255, 255, .14);
-    --lg-glow: rgba(255, 255, 255, .14);
-    --lg-shadow: 0 12px 32px -8px rgba(0, 0, 0, .6), 0 2px 6px rgba(0, 0, 0, .35);
-    --lg-bubble: rgba(255, 255, 255, .16);
-  }
+:root {
+  --lg-blur: 18px;
+  --lg-sat: 1.85;
+  --lg-fill: rgba(255, 255, 255, .48);
+  --lg-fill-strong: rgba(255, 255, 255, .74);
+  --lg-track: rgba(23, 18, 26, .06);
+  --lg-sheen: linear-gradient(180deg, rgba(255,255,255,.68) 0%, rgba(255,255,255,.16) 40%, rgba(255,255,255,0) 62%, rgba(255,255,255,.12) 100%);
+  --lg-bubble-sheen: linear-gradient(180deg, rgba(255,255,255,.88) 0%, rgba(255,255,255,.28) 46%, rgba(255,255,255,.04) 100%);
+  --lg-edge-hi: rgba(255, 255, 255, .96);
+  --lg-edge-lo: rgba(23, 18, 26, .08);
+  --lg-rim: rgba(255, 255, 255, .62);
+  --lg-glow: rgba(255, 255, 255, .65);
+  --lg-shadow: 0 10px 30px -10px rgba(23, 18, 26, .20), 0 2px 6px rgba(23, 18, 26, .06);
+  --lg-bubble: rgba(255, 255, 255, .86);
+  --lg-bubble-shadow: 0 4px 14px -4px rgba(23, 18, 26, .18), 0 1px 2px rgba(23, 18, 26, .08);
+  --lg-text: var(--text);
+  --lg-ease: cubic-bezier(.26, 1.22, .44, 1);
+  --lg-dur: .55s;
 }
-@media (max-width: 1023.98px) and (prefers-color-scheme: dark) {
+:root[data-theme="dark"] {
+  --lg-fill: rgba(34, 34, 40, .48);
+  --lg-fill-strong: rgba(24, 24, 29, .78);
+  --lg-track: rgba(255, 255, 255, .05);
+  --lg-sheen: linear-gradient(180deg, rgba(255,255,255,.16) 0%, rgba(255,255,255,.04) 42%, rgba(255,255,255,0) 62%, rgba(255,255,255,.05) 100%);
+  --lg-bubble-sheen: linear-gradient(180deg, rgba(255,255,255,.26) 0%, rgba(255,255,255,.08) 48%, rgba(255,255,255,.02) 100%);
+  --lg-edge-hi: rgba(255, 255, 255, .36);
+  --lg-edge-lo: rgba(0, 0, 0, .42);
+  --lg-rim: rgba(255, 255, 255, .14);
+  --lg-glow: rgba(255, 255, 255, .12);
+  --lg-shadow: 0 14px 36px -10px rgba(0, 0, 0, .62), 0 2px 6px rgba(0, 0, 0, .38);
+  --lg-bubble: rgba(255, 255, 255, .14);
+  --lg-bubble-shadow: 0 6px 18px -6px rgba(0, 0, 0, .55), 0 1px 2px rgba(0, 0, 0, .35);
+}
+@media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --lg-fill: rgba(40, 40, 46, .34);
-    --lg-fill-strong: rgba(30, 30, 34, .62);
-    --lg-sheen: linear-gradient(180deg, rgba(255,255,255,.20) 0%, rgba(255,255,255,.04) 42%, rgba(255,255,255,0) 60%, rgba(255,255,255,.05) 100%);
-    --lg-edge-hi: rgba(255, 255, 255, .42);
-    --lg-edge-lo: rgba(255, 255, 255, .08);
+    --lg-fill: rgba(34, 34, 40, .48);
+    --lg-fill-strong: rgba(24, 24, 29, .78);
+    --lg-track: rgba(255, 255, 255, .05);
+    --lg-sheen: linear-gradient(180deg, rgba(255,255,255,.16) 0%, rgba(255,255,255,.04) 42%, rgba(255,255,255,0) 62%, rgba(255,255,255,.05) 100%);
+    --lg-bubble-sheen: linear-gradient(180deg, rgba(255,255,255,.26) 0%, rgba(255,255,255,.08) 48%, rgba(255,255,255,.02) 100%);
+    --lg-edge-hi: rgba(255, 255, 255, .36);
+    --lg-edge-lo: rgba(0, 0, 0, .42);
     --lg-rim: rgba(255, 255, 255, .14);
-    --lg-glow: rgba(255, 255, 255, .14);
-    --lg-shadow: 0 12px 32px -8px rgba(0, 0, 0, .6), 0 2px 6px rgba(0, 0, 0, .35);
-    --lg-bubble: rgba(255, 255, 255, .16);
+    --lg-glow: rgba(255, 255, 255, .12);
+    --lg-shadow: 0 14px 36px -10px rgba(0, 0, 0, .62), 0 2px 6px rgba(0, 0, 0, .38);
+    --lg-bubble: rgba(255, 255, 255, .14);
+    --lg-bubble-shadow: 0 6px 18px -6px rgba(0, 0, 0, .55), 0 1px 2px rgba(0, 0, 0, .35);
   }
 }
 
+/* ---- Shared liquid-glass controls (ALL viewports: PC + Mobile) ---------- */
+.site .ec-seg,
+.site .ee-veg-pills,
+.cc .oh-tabs {
+  position: relative;
+  isolation: isolate;
+  background: var(--lg-sheen), var(--lg-track) !important;
+  -webkit-backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-sat));
+  backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-sat));
+  box-shadow:
+    inset 0 1px 0 var(--lg-edge-hi),
+    inset 0 -1px 0 var(--lg-edge-lo),
+    inset 0 0 0 1px var(--lg-rim),
+    var(--lg-shadow) !important;
+  border: 0 !important;
+}
+.site .ec-seg { border-radius: 999px !important; padding: 4px !important; }
+.site .ec-seg button { border-radius: 999px !important; }
+.site .ec-seg button,
+.site .ee-veg-pills .chip,
+.site .site-nav button,
+.cc .oh-tabs .oh-tab {
+  position: relative;
+  z-index: 1;
+}
+/* Active buttons become transparent so the gliding liquid bubble sits underneath */
+.site .ec-seg:has(> .lg-seg-bubble) button[aria-selected="true"],
+.site .ee-veg-pills:has(> .lg-veg-bubble) .chip[aria-pressed="true"],
+.site .site-nav:has(> .lg-nav-bubble) button[aria-current="page"],
+.cc .oh-tabs:has(> .lg-oh-bubble) .oh-tab[aria-current="page"] {
+  background: transparent !important;
+  background-image: none !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+.site .ec-seg button[aria-selected="true"] { color: var(--text); }
+.site .ee-veg-pills { display: inline-flex; align-items: center; gap: 2px; padding: 4px; border-radius: 999px; }
+.site .ee-veg-pills .chip {
+  background: transparent !important; background-image: none !important;
+  border: 0 !important; box-shadow: none !important;
+  height: 34px; padding-inline: 14px; border-radius: 999px; color: var(--text-2);
+}
+.site .ee-veg-pills .chip[aria-pressed="true"] { color: var(--text); }
+.site .site-nav:has(> .lg-nav-bubble) button[aria-current="page"] { border-bottom-color: transparent; color: var(--text); }
+
+/* Universal gliding liquid glass pill bubble */
+.lg-bubble,
+.lg-seg-bubble,
+.lg-veg-bubble,
+.lg-nav-bubble,
+.lg-oh-bubble {
+  --lg-sx: 1.15;
+  --lg-sy: .89;
+  position: absolute;
+  z-index: 0;
+  top: 0;
+  left: 0;
+  border-radius: 999px;
+  pointer-events: none;
+  transform-origin: 50% 50%;
+  background: var(--lg-bubble-sheen), var(--lg-bubble);
+  box-shadow:
+    inset 0 1px 0 var(--lg-edge-hi),
+    inset 0 -1px 0 var(--lg-edge-lo),
+    inset 0 0 0 1px var(--lg-rim),
+    var(--lg-bubble-shadow);
+  transition:
+    transform var(--lg-dur) var(--lg-ease),
+    width var(--lg-dur) var(--lg-ease),
+    height var(--lg-dur) var(--lg-ease),
+    opacity .2s ease;
+  will-change: transform, width;
+}
+.lg-bubble.is-hidden,
+.lg-seg-bubble.is-hidden,
+.lg-veg-bubble.is-hidden,
+.lg-nav-bubble.is-hidden,
+.lg-oh-bubble.is-hidden { opacity: 0; }
+
+/* The exact original liquid stretch animation (runs on `scale`, separate from `transform`) */
+.lg-bubble.is-moving,
+.lg-seg-bubble.is-moving,
+.lg-veg-bubble.is-moving,
+.lg-nav-bubble.is-moving,
+.lg-oh-bubble.is-moving {
+  animation: lg-stretch var(--lg-dur, .55s) var(--lg-ease, cubic-bezier(.26,1.22,.44,1));
+}
+@keyframes lg-stretch {
+  0%   { scale: 1 1; }
+  40%  { scale: var(--lg-sx, 1.15) var(--lg-sy, .89); }
+  100% { scale: 1 1; }
+}
+
+/* Active nav pill carries a subtle rose glass tint */
+.lg-nav-bubble {
+  background:
+    var(--lg-bubble-sheen),
+    color-mix(in srgb, var(--accent) 18%, var(--lg-bubble));
+  box-shadow:
+    inset 0 1px 0 var(--lg-edge-hi),
+    inset 0 0 0 1px color-mix(in srgb, var(--accent) 34%, transparent),
+    0 6px 18px -6px color-mix(in srgb, var(--accent) 42%, transparent);
+}
+/* Active dietary pill gets subtle rose/veg tint */
+.lg-veg-bubble {
+  background: var(--lg-bubble-sheen), var(--lg-bubble);
+}
+/* Active order-history tab pill in admin */
+.cc .oh-tabs {
+  display: inline-flex;
+  padding: 4px;
+  border-radius: 999px;
+  border-bottom: 0 !important;
+  gap: 2px;
+}
+.cc .oh-tabs .oh-tab {
+  padding: 8px 16px;
+  border-radius: 999px;
+  font-size: 13px;
+}
+.cc .oh-tabs .oh-tab[aria-current="page"]::after { display: none !important; }
+.cc .oh-tabs .oh-tab[aria-current="page"] { color: var(--cc-c-text, var(--text)); font-weight: 600; }
+
+/* Floating overlays (ALL viewports): sheets, dialogs, toasts, menus */
+.site .sheet,
+.site .toast,
+.cc .cc-menu {
+  background: var(--lg-sheen), var(--lg-fill-strong) !important;
+  -webkit-backdrop-filter: blur(calc(var(--lg-blur) + 4px)) saturate(var(--lg-sat));
+  backdrop-filter: blur(calc(var(--lg-blur) + 4px)) saturate(var(--lg-sat));
+  box-shadow:
+    inset 0 1px 0 var(--lg-edge-hi),
+    inset 0 -1px 0 var(--lg-edge-lo),
+    inset 0 0 0 1px var(--lg-rim),
+    var(--lg-shadow) !important;
+  border: 0 !important;
+}
+.site .toast { border-radius: 999px; color: var(--text) !important; }
+
+/* Category pill indicator (menu) */
+.ee-cat-ind {
+  background: linear-gradient(180deg, rgba(255,255,255,.38), rgba(255,255,255,0) 55%), var(--accent) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.75), inset 0 0 0 1px rgba(255,255,255,.22),
+              0 6px 16px -6px color-mix(in srgb, var(--accent) 70%, transparent) !important;
+}
+
+/* ---- Desktop (>= 1024px): appropriate liquid-glass chrome --------------- */
+@media (min-width: 1024px) {
+  .site .site-head {
+    background: var(--lg-sheen), color-mix(in srgb, var(--bg) 52%, transparent) !important;
+    -webkit-backdrop-filter: blur(22px) saturate(var(--lg-sat));
+    backdrop-filter: blur(22px) saturate(var(--lg-sat));
+    border-bottom: 1px solid var(--lg-rim);
+    box-shadow: inset 0 1px 0 var(--lg-edge-hi), 0 8px 28px -18px rgba(0,0,0,.22);
+    transition: background-color .3s ease, box-shadow .3s ease;
+  }
+  .site .site-head.lg-on {
+    background: var(--lg-sheen), var(--lg-fill-strong) !important;
+    box-shadow: inset 0 1px 0 var(--lg-edge-hi), inset 0 -1px 0 var(--lg-edge-lo), var(--lg-shadow);
+  }
+  /* Top nav links sit inside a sleek liquid glass capsule */
+  .site .site-nav {
+    position: relative;
+    isolation: isolate;
+    gap: 2px !important;
+    padding: 4px !important;
+    border-radius: 999px;
+    background: var(--lg-sheen), var(--lg-track);
+    box-shadow:
+      inset 0 1px 0 var(--lg-edge-hi),
+      inset 0 -1px 0 var(--lg-edge-lo),
+      inset 0 0 0 1px var(--lg-rim);
+  }
+  .site .site-nav button {
+    padding: 8px 16px !important;
+    border-radius: 999px !important;
+    font-size: 14px !important;
+    font-weight: 600;
+    color: var(--text-2);
+    transition: color .2s ease;
+  }
+  .site .site-nav button:hover { background: transparent !important; color: var(--text) !important; }
+  .site .site-cartbtn {
+    background: var(--lg-sheen), var(--lg-fill) !important;
+    -webkit-backdrop-filter: blur(14px) saturate(var(--lg-sat));
+    backdrop-filter: blur(14px) saturate(var(--lg-sat));
+    box-shadow: inset 0 1px 0 var(--lg-edge-hi), inset 0 0 0 1px var(--lg-rim), var(--lg-bubble-shadow);
+    border: 0 !important;
+  }
+  /* Sticky cart panel & search input on /web/#/menu */
+  .site .ee-menu-cart > .card {
+    background: var(--lg-sheen), var(--lg-fill-strong) !important;
+    -webkit-backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-sat));
+    backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-sat));
+    box-shadow:
+      inset 0 1px 0 var(--lg-edge-hi),
+      inset 0 -1px 0 var(--lg-edge-lo),
+      inset 0 0 0 1px var(--lg-rim),
+      var(--lg-shadow) !important;
+    border: 0 !important;
+    border-radius: 22px;
+  }
+  .site .ee-menu-search {
+    background: var(--lg-sheen), var(--lg-fill) !important;
+    -webkit-backdrop-filter: blur(14px) saturate(var(--lg-sat));
+    backdrop-filter: blur(14px) saturate(var(--lg-sat));
+    box-shadow: inset 0 1px 0 var(--lg-edge-hi), inset 0 0 0 1px var(--lg-rim);
+    border: 0 !important;
+  }
+  .site .ee-catrail .chip[aria-pressed="true"] {
+    background: var(--lg-bubble-sheen), var(--lg-bubble) !important;
+    box-shadow: inset 0 1px 0 var(--lg-edge-hi), inset 0 0 0 1px var(--lg-rim), var(--lg-bubble-shadow) !important;
+  }
+  /* Admin floating chrome (search pill, site status pill, active nav glow) */
+  .cc .cc-search {
+    background: var(--lg-sheen), var(--lg-fill) !important;
+    -webkit-backdrop-filter: blur(14px) saturate(var(--lg-sat));
+    backdrop-filter: blur(14px) saturate(var(--lg-sat));
+    box-shadow: inset 0 1px 0 var(--lg-edge-hi), inset 0 0 0 1px var(--lg-rim);
+    border: 0 !important;
+    border-radius: 999px;
+  }
+  .cc .cc-search input,
+  .cc .cc-search .cc-search-in {
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+  }
+  .cc .cc-sitechip {
+    background: var(--lg-sheen), var(--lg-fill) !important;
+    box-shadow: inset 0 1px 0 var(--lg-edge-hi), inset 0 0 0 1px var(--lg-rim);
+    border: 0 !important;
+  }
+  .cc .cc-navbtn[aria-current="page"] {
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.38), 0 8px 20px -8px color-mix(in srgb, var(--cc-c-btn) 65%, transparent);
+  }
+  .site .sheet { border-radius: 26px; }
+}
+
+/* ---- Mobile (< 1024px): liquid-glass floating chrome -------------------- */
 @media (max-width: 1023.98px) {
-  /* ---- The material ------------------------------------------------------
-     background: tint + sheen. box-shadow: top specular edge, bottom edge,
-     rim, inner glow, drop shadow. One backdrop-filter per element. */
-  .site .site-head.lg-on, .site .bottomnav, .site .sheet, .site .toast, .site .ec-seg,
-  .site .ee-catrail, .site .cartbar {
+  .site .site-head.lg-on, .site .bottomnav, .site .ee-catrail, .site .cartbar {
     background: var(--lg-sheen), var(--lg-fill) !important;
     -webkit-backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-sat));
     backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-sat));
@@ -76,17 +323,15 @@
     border: 0 !important;
   }
 
-  /* ---- Cards stop blurring on phones (the biggest cost on cheap GPUs).
-     They sit on a fixed, already-soft backdrop, so a plain translucent fill
-     looks the same; the liquid material is kept for floating controls. */
+  /* Keep cards solid for 60/120fps scrolling on phones */
   .site .card, .site .tile, .site .empty, .site .cafcard, .site .menugrid .item, .ec-hero, .ec-stat,
   .ec-step, .ec-how, .ec-tile, .ec-order, .ec-perk, .ec-card.cafcard, .site .homehead, .site .ee-pagehead,
   .site .screen > .topbar, .site .role-card, .site .campusnote, .site .ee-menu-cart .card {
     -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
-    background: color-mix(in srgb, var(--surface) 86%, transparent) !important;
+    background: color-mix(in srgb, var(--surface) 88%, transparent) !important;
   }
 
-  /* ---- Header: clear at the top, glass once the page scrolls ------------ */
+  /* Header clear at top, liquid glass on scroll */
   .site .site-head { transition: background-color .3s ease, box-shadow .3s ease; }
   .site .site-head:not(.lg-on) {
     background: transparent !important; box-shadow: none !important; border-color: transparent !important;
@@ -94,7 +339,7 @@
   }
   .site .site-head.lg-on { border-radius: 0; }
 
-  /* ---- Floating tab bar --------------------------------------------------- */
+  /* Floating tab bar: full iOS liquid capsule morph on scroll */
   .site .bottomnav {
     left: 12px; right: 12px; bottom: calc(10px + env(safe-area-inset-bottom));
     height: 64px; padding: 0 6px !important; border-radius: 32px;
@@ -105,28 +350,17 @@
   }
   .site .navbtn {
     position: relative; z-index: 1; height: 54px; justify-content: center; border-radius: 27px;
-    color: var(--text-2); transition: color .25s ease, transform .35s cubic-bezier(.34,1.56,.64,1);
+    color: var(--text-2); transition: color .25s ease, height .38s cubic-bezier(.32,.72,0,1), transform .35s cubic-bezier(.34,1.56,.64,1);
   }
   .site .navbtn[aria-current="page"] { color: var(--accent-text); }
   .site .navbtn span { transition: opacity .25s ease, max-height .35s ease; max-height: 16px; overflow: hidden; }
-  /* the liquid bubble that slides behind the current tab */
   .lg-bubble {
-    position: absolute; z-index: 0; top: 5px; left: 0; height: 54px; border-radius: 27px; pointer-events: none;
-    background: var(--lg-bubble);
-    box-shadow: inset 0 1px 0 var(--lg-edge-hi), inset 0 0 0 1px var(--lg-rim), 0 4px 14px -6px rgba(0,0,0,.25);
-    --lg-dur: .55s;
-    --lg-ease: cubic-bezier(.26,1.22,.44,1);
-    --lg-sx: 1.15;
-    --lg-sy: .89;
+    top: 5px; height: 54px; border-radius: 27px;
     transition: transform var(--lg-dur) var(--lg-ease), width var(--lg-dur) var(--lg-ease),
                 opacity .25s ease, height .38s cubic-bezier(.32,.72,0,1), top .38s cubic-bezier(.32,.72,0,1);
-    will-change: transform, width;
   }
-  .lg-bubble.is-hidden, .lg-seg-bubble.is-hidden, .lg-nav-bubble.is-hidden { opacity: 0; }
-  /* a brief liquid stretch while the bubble travels */
-  .lg-bubble.is-moving, .lg-seg-bubble.is-moving, .lg-nav-bubble.is-moving { animation: lg-stretch var(--lg-dur, .55s) var(--lg-ease, cubic-bezier(.26,1.22,.44,1)); }
-  @keyframes lg-stretch { 0% { scale: 1 1 } 40% { scale: var(--lg-sx, 1.15) var(--lg-sy, .89) } 100% { scale: 1 1 } }
-  /* the centre "Ask" button: a raised drop of rose glass */
+
+  /* Centre "Ask" button: raised drop of rose liquid glass */
   .site .nav-ai {
     position: relative; z-index: 2; width: 54px; height: 54px; margin-top: 0; border: 0; border-radius: 27px;
     background: linear-gradient(180deg, rgba(255,255,255,.35), rgba(255,255,255,0) 55%), var(--accent) !important;
@@ -136,87 +370,112 @@
     transition: transform .4s cubic-bezier(.34,1.56,.64,1), width .38s cubic-bezier(.32,.72,0,1), height .38s cubic-bezier(.32,.72,0,1);
   }
 
-  /* Compact tab bar while scrolling down (expands again on scroll up) */
+  /* Restored iOS liquid compact capsule on scroll down */
   html.lg-compact .site .bottomnav { height: 52px; left: 36px; right: 36px; bottom: calc(8px + env(safe-area-inset-bottom)); gap: 4px; }
   html.lg-compact .site .navbtn { height: 44px; padding: 0 4px; gap: 0; }
   html.lg-compact .site .navbtn span { opacity: 0; max-height: 0; }
   html.lg-compact .lg-bubble { height: 44px; top: 4px; }
   html.lg-compact .site .nav-ai { width: 44px; height: 44px; flex-shrink: 0; }
 
-  /* Room for the floating bar at the end of every page */
+  /* Bouncy iOS press feel on bottom dock */
+  .site .navbtn:active, .site .nav-ai:active { transform: scale(.93); }
   .site .site-main { padding-bottom: 96px; }
   .site .site-foot { padding-bottom: 104px; }
-
-  /* ---- Liquid controls ---------------------------------------------------- */
-  .site .ec-seg { border-radius: 18px; padding: 4px; }
-  .site .ec-seg button { border-radius: 14px; }
-  .site .ec-seg button[aria-selected="true"] {
-    background: var(--lg-bubble) !important;
-    box-shadow: inset 0 1px 0 var(--lg-edge-hi), inset 0 0 0 1px var(--lg-rim), 0 3px 10px -4px rgba(0,0,0,.25) !important;
-  }
-  /* category pill (menu): rose liquid with a specular top edge */
-  .ee-cat-ind {
-    background: linear-gradient(180deg, rgba(255,255,255,.38), rgba(255,255,255,0) 55%), var(--accent) !important;
-    box-shadow: inset 0 1px 0 rgba(255,255,255,.75), inset 0 0 0 1px rgba(255,255,255,.22),
-                0 6px 16px -6px color-mix(in srgb, var(--accent) 70%, transparent) !important;
-  }
   .site .ee-catrail { border-radius: 0; }
   .site .ee-catrail .chip:not([aria-pressed="true"]) { background: transparent !important; border-color: transparent !important; }
-
-  /* Sheets and toasts: deep glass with a big radius */
-  .site .sheet { border-radius: 30px 30px 0 0; --lg-fill: var(--lg-fill-strong); }
-  .site .toast { border-radius: 999px; color: var(--text) !important; --lg-fill: var(--lg-fill-strong); }
-
-  /* Press: a soft, springy squish (iOS-like) */
-  .site .navbtn:active, .site .chip:active, .site .ec-seg button:active, .site .btn:active, .site .nav-ai:active,
-  .site .ec-card:active, .site .ec-tile:active { transform: scale(.94); }
-  .site .btn, .site .chip, .site .ec-seg button, .site .ec-card, .site .ec-tile { transition-timing-function: cubic-bezier(.34,1.56,.64,1); }
-
-  /* ---- Lens tier: keep pure GPU blur+saturate so tab-bar animations stay 60/120fps ---- */
-  html.lg-lens .site .bottomnav {
-    -webkit-backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-sat));
-    backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-sat));
-  }
-
-  /* ---- Lite tier: everything cheaper ------------------------------------ */
-  html.lg-lite { --lg-blur: 8px; --lg-sat: 1.3; }
-  html.lg-lite .site .site-head.lg-on, html.lg-lite .site .bottomnav, html.lg-lite .site .sheet,
-  html.lg-lite .site .toast, html.lg-lite .site .ec-seg, html.lg-lite .site .ee-catrail {
-    box-shadow: inset 0 1px 0 var(--lg-edge-hi), inset 0 0 0 1px var(--lg-rim), var(--lg-shadow) !important;
-  }
-  html.lg-lite body::after { display: none; }          /* film grain overlay */
-  html.lg-lite .lg-bubble.is-moving { animation: none; }
+  .site .sheet { border-radius: 30px 30px 0 0; }
 }
 
-/* Users who ask for less transparency get solid controls */
-@media (max-width: 1023.98px) and (prefers-reduced-transparency: reduce) {
-  .site .site-head.lg-on, .site .bottomnav, .site .sheet, .site .toast, .site .ec-seg, .site .ee-catrail {
+/* Ensure desktop sticky cart & liquid controls override elevate.css flat surface pass */
+@media (min-width: 1024px) {
+  html.fx .site .ee-menu-cart > .card {
+    background: var(--lg-sheen), var(--lg-fill-strong) !important;
+    -webkit-backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-sat)) !important;
+    backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-sat)) !important;
+  }
+}
+html.lg-lite { --lg-blur: 8px; --lg-sat: 1.3; }
+@media (prefers-reduced-transparency: reduce) {
+  .site .site-head, .site .bottomnav, .site .sheet, .site .toast, .site .ec-seg,
+  .site .ee-veg-pills, .site .ee-catrail, .site .ee-menu-cart .card, .cc .cc-search, .cc .oh-tabs {
     -webkit-backdrop-filter: none !important; backdrop-filter: none !important; background: var(--surface) !important;
   }
 }
+@media (prefers-reduced-motion: reduce) {
+  .lg-bubble, .lg-seg-bubble, .lg-veg-bubble, .lg-nav-bubble, .lg-oh-bubble, .site .bottomnav, .site .navbtn {
+    transition: none !important; animation: none !important;
+  }
+}
 
-/* ---- Shared liquid pill for segmented controls (.ec-seg) & desktop nav (.site-nav) ---- */
-.site .ec-seg, .site .site-nav { position: relative; }
-.site .ec-seg button, .site .site-nav button { position: relative; z-index: 1; }
-.site .site-nav button { padding: 8px 12px; border-radius: 999px; }
-.site .ec-seg button[aria-selected="true"] { background: transparent !important; box-shadow: none !important; }
-.lg-seg-bubble {
-  position: absolute; z-index: 0; top: 0; left: 0; border-radius: 10px; pointer-events: none;
-  background: var(--surface);
-  box-shadow: inset 0 1px 0 var(--lg-edge-hi), var(--shadow-2);
-  --lg-dur: .55s; --lg-ease: cubic-bezier(.26,1.22,.44,1); --lg-sx: 1.14; --lg-sy: .89;
-  transition: transform var(--lg-dur) var(--lg-ease), width var(--lg-dur) var(--lg-ease), opacity .2s ease;
-  will-change: transform, width;
-}
-.site .site-nav:has(> .lg-nav-bubble) button[aria-current="page"] { border-bottom-color: transparent; }
-.lg-nav-bubble {
-  position: absolute; z-index: 0; top: 0; left: 0; border-radius: 999px; pointer-events: none;
-  background: color-mix(in srgb, var(--accent) 14%, var(--surface));
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.35), inset 0 0 0 1px color-mix(in srgb, var(--accent) 26%, transparent);
-  --lg-dur: .55s; --lg-ease: cubic-bezier(.26,1.22,.44,1); --lg-sx: 1.14; --lg-sy: .89;
-  transition: transform var(--lg-dur) var(--lg-ease), width var(--lg-dur) var(--lg-ease), opacity .2s ease;
-  will-change: transform, width;
-}
-@media (max-width: 1023.98px) and (prefers-reduced-motion: reduce) {
-  .lg-bubble, .site .bottomnav, .site .navbtn, .site .nav-ai { transition: none !important; animation: none !important; }
+/* ---- Custom liquid-glass cursor (PC fine pointers only) ---------------- */
+@media (hover: hover) and (pointer: fine) {
+  html.ee-cursor-on,
+  html.ee-cursor-on :is(a, button, [role="button"], [role="tab"], summary, label, .cafcard, .ee-cafcard, .ee-pick, .featured-dish, .ec-card, .item-tap, .chip, .btn, .cc-navbtn, .railbtn, .oh-tab, .wz-tab, .chat-tab, .chat-row, .cts, .cc-sitechip) {
+    cursor: none !important;
+  }
+  html.ee-cursor-on :is(input:not([type="checkbox"]):not([type="radio"]):not([type="button"]):not([type="submit"]), textarea, [contenteditable="true"]) {
+    cursor: text !important;
+  }
+  html.ee-cursor-on select {
+    cursor: pointer !important;
+  }
+  .ee-cur-dot,
+  .ee-cur-ring {
+    position: fixed;
+    top: 0;
+    left: 0;
+    pointer-events: none;
+    z-index: 10000;
+    opacity: 0;
+    border-radius: 999px;
+    will-change: transform, opacity;
+  }
+  .ee-cur-dot {
+    width: 7px;
+    height: 7px;
+    margin: -3.5px 0 0 -3.5px;
+    background: var(--accent, #D33F66);
+    box-shadow: 0 0 0 1.5px rgba(255, 255, 255, .75), 0 0 12px color-mix(in srgb, var(--accent, #D33F66) 55%, transparent);
+    transition: opacity .18s ease, width .22s cubic-bezier(.26,1.22,.44,1), height .22s cubic-bezier(.26,1.22,.44,1), margin .22s cubic-bezier(.26,1.22,.44,1), background-color .18s ease;
+  }
+  .ee-cur-ring {
+    width: 32px;
+    height: 32px;
+    margin: -16px 0 0 -16px;
+    background: color-mix(in srgb, var(--surface, #fff) 10%, transparent);
+    border: 1px solid color-mix(in srgb, var(--text, #fff) 28%, transparent);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .42), 0 4px 16px rgba(0, 0, 0, .14);
+    transition: opacity .22s ease, width .28s cubic-bezier(.26,1.22,.44,1), height .28s cubic-bezier(.26,1.22,.44,1), margin .28s cubic-bezier(.26,1.22,.44,1), background-color .22s ease, border-color .22s ease, box-shadow .22s ease;
+  }
+  .ee-cur-dot.is-on,
+  .ee-cur-ring.is-on { opacity: 1; }
+  .ee-cur-dot.is-hover {
+    width: 5px;
+    height: 5px;
+    margin: -2.5px 0 0 -2.5px;
+  }
+  .ee-cur-ring.is-hover {
+    width: 46px;
+    height: 46px;
+    margin: -23px 0 0 -23px;
+    background: color-mix(in srgb, var(--accent, #D33F66) 14%, transparent);
+    border-color: color-mix(in srgb, var(--accent, #D33F66) 58%, transparent);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .55), 0 6px 22px -6px color-mix(in srgb, var(--accent, #D33F66) 45%, transparent);
+  }
+  .ee-cur-dot.is-down {
+    width: 10px;
+    height: 10px;
+    margin: -5px 0 0 -5px;
+  }
+  .ee-cur-ring.is-down {
+    width: 24px;
+    height: 24px;
+    margin: -12px 0 0 -12px;
+    background: color-mix(in srgb, var(--accent, #D33F66) 24%, transparent);
+    border-color: var(--accent, #D33F66);
+  }
+  .ee-cur-dot.is-text,
+  .ee-cur-ring.is-text {
+    opacity: 0 !important;
+  }
 }

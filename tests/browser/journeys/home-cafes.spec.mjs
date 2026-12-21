@@ -1,4 +1,4 @@
-/* Home on a sleeping API (3 Nov 2026: cafés took ~45 s on an iPhone while
+﻿/* Home on a sleeping API (3 Nov 2026: cafés took ~45 s on an iPhone while
    Render woke), the retired self-pickup card, and the wordmark. */
 import { test, expect } from '@playwright/test';
 import { db, vendor, watchProblems } from './helpers.mjs';

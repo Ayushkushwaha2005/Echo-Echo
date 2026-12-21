@@ -44,8 +44,11 @@ const REDIRECT = `(function (d) {
 /** The text of <surface>/config.js. */
 export function configJs({ apiBase, surface, env, origins, canonical = CANONICAL_ORIGIN }) {
   const deploy = { env: env || 'local', canonical, writeHosts: origins.map((o) => new URL(o).host) };
+  const apiExpr = (deploy.env === 'local' && apiBase === 'http://localhost:8080')
+    ? `(location.port === '3000' ? (location.protocol + "//" + location.hostname + ":8080") : "/api")`
+    : JSON.stringify(apiBase);
   return `/* Written by build.mjs. Nothing secret is ever placed here. */
-window.QUAD_API_BASE = ${JSON.stringify(apiBase)};
+window.QUAD_API_BASE = ${apiExpr};
 window.QUAD_DEPLOY = ${JSON.stringify(deploy)};
 ${REDIRECT_SURFACES.includes(surface) ? REDIRECT : ''}`;
 }

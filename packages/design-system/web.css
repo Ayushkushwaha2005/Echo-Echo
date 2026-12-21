@@ -286,12 +286,12 @@ textarea.input { resize: vertical; min-height: 72px; }
    existing tokens so the gateway is recognisably the same product as the
    surfaces behind it.
    ========================================================================== */
-.auth-screen{min-height:100dvh;display:grid;place-items:center;padding:24px;
-  background:var(--bg,#FFF6F1)}
-.auth-card{width:100%;max-width:380px;background:var(--surface,#fff);
-  border:1px solid var(--line,rgba(28,25,23,.09));border-radius:18px;
-  padding:32px 28px 26px;display:flex;flex-direction:column;gap:14px;
-  box-shadow:0 1px 2px rgba(28,25,23,.04),0 12px 32px -12px rgba(28,25,23,.10)}
+.auth-screen{min-height:100dvh;display:grid;place-items:center;padding:24px 16px;
+  background:var(--bg,#FAF8F8)}
+.auth-card{width:100%;max-width:400px;margin-inline:auto;background:var(--surface,#fff);
+  border:1px solid var(--line,rgba(28,25,23,.09));border-radius:20px;
+  padding:32px 26px 26px;display:flex;flex-direction:column;gap:14px;
+  box-shadow:0 1px 2px rgba(28,25,23,.04),0 14px 36px -14px rgba(28,25,23,.12)}
 .auth-title{font-family:var(--font-display);font-weight:700;
   font-size:26px;letter-spacing:-.02em;margin:10px 0 0;color:var(--text,#1C1917)}
 .auth-sub{margin:0;font-size:14px;line-height:1.5;color:var(--text-2,#6B6360)}
@@ -310,6 +310,7 @@ textarea.input { resize: vertical; min-height: 72px; }
   align-self:stretch;display:flex;align-items:center}
 .auth-input{flex:1;border:0;background:transparent;padding:13px 12px;font:inherit;
   font-size:16px;color:var(--text,#1C1917);outline:none;min-width:0}
+.auth-phone .auth-input,.auth-phone .auth-input:focus,.auth-phone .auth-input:focus-visible{border:0 !important;box-shadow:none !important;border-radius:0 !important;outline:none !important;background:transparent !important}
 /* A field on its own (email, password) gets the same box as the phone field;
    inside .auth-phone the wrapper draws it. Without this the password box
    was invisible: no border, no fill. */
@@ -321,10 +322,11 @@ textarea.input { resize: vertical; min-height: 72px; }
   font-size:26px;letter-spacing:.42em;text-align:center;padding:14px 12px}
 .auth-code:focus{border-color:var(--rose-500,#E0567A);
   box-shadow:0 0 0 3px rgba(224,86,122,.13)}
-.auth-btn{margin-top:8px;border:0;border-radius:11px;padding:14px;font:inherit;
-  font-weight:600;font-size:15px;cursor:pointer;color:#fff;
-  background:var(--ink-900,#1C1917);transition:opacity .15s}
-.auth-btn:hover{opacity:.88}
+.auth-btn{margin-top:8px;border:0;border-radius:12px;padding:14px;font:inherit;
+  font-weight:600;font-size:15px;cursor:pointer;color:var(--text-on-rose,#fff);
+  background:var(--accent-grad,var(--accent,#D33F66));
+  box-shadow:var(--shadow-accent,none);transition:filter .16s ease,transform .16s cubic-bezier(.32,.72,0,1)}
+.auth-btn:hover{filter:brightness(1.05)}
 .auth-btn:disabled{opacity:.5;cursor:default}
 .auth-error{margin:0;font-size:13.5px;line-height:1.45;color:#A8324E;
   background:rgba(224,86,122,.08);border:1px solid rgba(224,86,122,.20);
@@ -505,12 +507,12 @@ textarea.input { resize: vertical; min-height: 72px; }
   .site .welcome-fold > .welcome-cta { align-self: center; padding: var(--s-6) !important; }
   .site .welcome > .welcome-info { margin-top: var(--s-7); padding: 0 !important; }
 
-  /* Sheets become centred dialogs. */
+  /* Sheets become centred dialogs (inset + margin: auto never collides with Motion transform). */
   .site .sheet {
-    left: 50%; right: auto; top: 50%; bottom: auto;
-    width: min(560px, 92vw); max-height: 82vh;
+    inset: 0; margin: auto;
+    width: min(560px, 92vw); height: fit-content; max-height: min(84vh, 720px);
     border-radius: var(--r-sheet);
-    transform: translate(-50%, -50%);
+    transform: none;
     animation: dialogin var(--d-base) var(--e-out) both;
   }
   .site .sheet-grab { display: none; }
@@ -518,8 +520,8 @@ textarea.input { resize: vertical; min-height: 72px; }
   .site .toast { bottom: var(--s-7); }
 }
 @keyframes dialogin {
-  from { opacity: 0; transform: translate(-50%, -46%); }
-  to   { opacity: 1; transform: translate(-50%, -50%); }
+  from { opacity: 0; transform: translateY(12px) scale(.98); }
+  to   { opacity: 1; transform: none; }
 }
 
 /* Icons in the slots emoji glyphs used to fill, and the dish monogram tile. */
@@ -729,19 +731,9 @@ textarea.input { resize: vertical; min-height: 72px; }
   .site-brand .brand-lockup .brand-logo-nav { width: 56px; height: 56px; border-radius: 16px; }
   .site-brand .brand-name { font-size: 1.625rem; }
 }
-@media (max-width: 430px) {
-  .site-head { padding-inline: 10px; gap: 6px; }
-  .site-brand .brand-lockup { gap: 7px; }
-  .site-brand .brand-lockup .brand-logo-nav { width: 40px; height: 40px; border-radius: 12px; }
-  .site-brand .brand-name { font-size: 1.15rem; }
-  .brand-tagline { font-size: .58rem; letter-spacing: .02em; }
-  .site-actions { gap: 6px; }
-  .site-actions > .btn-sm { padding-inline: 12px; }
-}
 @media (max-width: 359px) {
-  .site-brand .brand-lockup .brand-logo-nav { width: 36px; height: 36px; border-radius: 11px; }
-  .site-brand .brand-name { font-size: 1.05rem; }
-  .brand-tagline { display: none; }
+  .site-brand .brand-lockup .brand-logo-nav { width: 40px; height: 40px; border-radius: 12px; }
+  .site-brand .brand-name { font-size: 1.2rem; }
 }
 .site-brand .brand-logo-custom { height: 46px; }
 @media (min-width: 1024px) { .site-brand .brand-logo-custom { height: 56px; } }

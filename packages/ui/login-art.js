@@ -1,19 +1,10 @@
 /* ==========================================================================
-   ECHO ECHO — CAMPUS CONTROL SIGN-IN: THE ANIMATED LAYOUT
-
-   A plain-JS/CSS port of the "modern animated sign-in" the owner supplied
-   (trials pics/logos animation/animation.txt): the ripple, the orbiting
-   logos around a gradient title, BoxReveal on each line of the form, the
-   input hover glow, the bottom-gradient button and the password eye.
-   Same numbers as the original (ripple 11 circles from 100 px, +70 px each;
-   orbit radii, sizes, delays and directions per icon), no React, no motion
-   library, no Tailwind. Used by the Employee / Admin sign-in only; the
-   student site and the counter keep their own screens.
-
-   Logos are local files in brand/orbit (small copies; the originals stay out
-   of the site). Sentinel X had no logo, so its mark is an original drawing.
-   With prefers-reduced-motion the layout is the same and nothing moves.
+   ECHO ECHO — CAMPUS CONTROL SIGN-IN: ORBITAL LEFT PANEL
+   Restores the ripple + orbiting partner-logo animation on the left half
+   while keeping the refined rose/slate sign-in card on the right.
+   Logos live in brand/orbit. Respects prefers-reduced-motion.
    ========================================================================== */
+
 const asset = (name) => new URL(`../../brand/orbit/${name}`, import.meta.url).href;
 
 const LOGOS = {
@@ -22,7 +13,8 @@ const LOGOS = {
   sx: { src: asset('sentinel-x.svg'), alt: 'Sentinel X' },
   anygo: { src: asset('anygo-128.webp'), alt: 'AnyGo' },
 };
-/* [logo, size px, radius px, delay s, reverse] — the original's eight. */
+
+/* [logo, size px, radius px, delay s, reverse] */
 const ORBIT = [
   ['echo', 30, 100, 10, false], ['edu', 50, 210, 10, false], ['sx', 50, 210, 20, false],
   ['anygo', 30, 150, 20, true], ['sx', 30, 150, 10, true], ['echo', 50, 270, 10, true],
@@ -30,25 +22,30 @@ const ORBIT = [
 ];
 
 let art = null;
-/* The left half, built once and reused, so moving between sign-in steps does
-   not restart the orbit. */
+/* Built once and reused so moving between sign-in steps never resets the orbit. */
 function leftArt() {
   if (art) return art;
-  const ripple = Array.from({ length: 11 }, (_, i) => `<span class="al-ring${i === 10 ? ' dashed' : ''}" style="--s:${100 + i * 70}px;--o:${(0.24 - i * 0.03).toFixed(2)};--d:${(i * 0.06).toFixed(2)}s;--b:${(5 + i * 5) / 100}"></span>`).join('');
+  const ripple = Array.from(
+    { length: 11 },
+    (_, i) => `<span class="al-ring${i === 10 ? ' dashed' : ''}" style="--s:${100 + i * 70}px;--o:${(0.24 - i * 0.02).toFixed(2)};--d:${(i * 0.06).toFixed(2)}s;--b:${(6 + i * 4) / 100}"></span>`,
+  ).join('');
   const orbit = ORBIT.map(([k, size, r, delay, rev]) => `
     <span class="al-orbit${rev ? ' rev' : ''}" style="--r:${r};--delay:${-delay};--size:${size}px">
       <img src="${LOGOS[k].src}" alt="" width="${size}" height="${size}" decoding="async"></span>`).join('');
   const t = document.createElement('template');
   t.innerHTML = `<aside class="al-art" aria-hidden="true">
     <div class="al-ripple">${ripple}</div>
-    <div class="al-stage"><span class="al-title">ECHO ECHO</span>${orbit}</div>
+    <div class="al-stage">
+      <span class="al-title">ECHO ECHO</span>
+      ${orbit}
+    </div>
     <p class="al-family">ECHO ECHO · EduSentinel · Sentinel X · AnyGo</p>
   </aside>`;
   art = t.content.firstElementChild;
   return art;
 }
 
-/* Wraps a sign-in card in the two-column layout and animates it in. */
+/* Wraps a sign-in card in the two-column layout with the orbital animation. */
 export function animatedShell(node) {
   const card = node.querySelector('.auth-card') || node;
   const screen = document.createElement('div');
@@ -56,48 +53,20 @@ export function animatedShell(node) {
   const main = document.createElement('main');
   main.className = 'al-main';
   card.classList.add('al-card');
-  /* BoxReveal: each line of the card is covered, then uncovered. */
-  [...card.children].forEach((child, i) => {
-    if (child.matches('input[type=hidden]')) return;
-    const wrap = document.createElement('div');
-    wrap.className = 'al-reveal';
-    wrap.style.setProperty('--i', i);
-    child.replaceWith(wrap);
-    wrap.append(child, Object.assign(document.createElement('span'), { className: 'al-cover' }));
-  });
-  card.querySelectorAll('.auth-input').forEach(glow);
   card.querySelectorAll('input[type=password]').forEach(eye);
-  card.querySelectorAll('.auth-btn').forEach((b) => {
-    b.classList.add('al-btn');
-    b.append(Object.assign(document.createElement('span'), { className: 'al-btn-line' }));
-  });
-  /* The step's own node goes in whole: its listeners (submit, back, forgot)
-     are on it, so the card must stay inside it. */
+  card.querySelectorAll('.auth-btn').forEach((b) => b.classList.add('al-btn'));
   node.classList.add('al-step');
   main.append(node);
   screen.append(leftArt(), main);
   return screen;
 }
 
-/* The input's hover glow: a 100 px radial light that follows the pointer. */
-function glow(input) {
-  const ring = document.createElement('span');
-  ring.className = 'al-glow';
-  input.replaceWith(ring);
-  ring.append(input);
-  ring.addEventListener('pointermove', (e) => {
-    const r = ring.getBoundingClientRect();
-    ring.style.setProperty('--x', `${e.clientX - r.left}px`);
-    ring.style.setProperty('--y', `${e.clientY - r.top}px`);
-  });
-  ring.addEventListener('pointerenter', () => ring.classList.add('on'));
-  ring.addEventListener('pointerleave', () => ring.classList.remove('on'));
-}
-
-/* Show / hide the password, keeping focus and caret in the field. */
+/* Show / hide password while keeping focus and caret intact. */
 function eye(input) {
-  const holder = input.closest('.al-glow') || input.parentElement;
-  holder.classList.add('al-has-eye');
+  const wrap = document.createElement('span');
+  wrap.className = 'al-pw-wrap';
+  input.replaceWith(wrap);
+  wrap.append(input);
   const b = document.createElement('button');
   b.type = 'button';
   b.className = 'al-eye';
@@ -114,7 +83,7 @@ function eye(input) {
     b.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
     b.setAttribute('aria-pressed', String(show));
     input.focus();
-    try { input.setSelectionRange(s, e); } catch { /* not every type allows it */ }
+    try { input.setSelectionRange(s, e); } catch { /* unsupported input type */ }
   });
-  holder.append(b);
+  wrap.append(b);
 }

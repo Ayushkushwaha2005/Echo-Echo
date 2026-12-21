@@ -3,7 +3,8 @@
    Uses the shared theme tokens, so it follows light and dark in both apps.
    ========================================================================== */
 .chat-root { display: grid; gap: 14px; }
-.chat-tabs { display: flex; gap: 22px; border-bottom: 1px solid var(--line); overflow-x: auto; }
+.chat-tabs { display: flex; gap: 22px; border-bottom: 1px solid var(--line); overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+.chat-tabs::-webkit-scrollbar { display: none; }
 .chat-tab { border: 0; background: none; padding: 8px 0 10px; font: inherit; font-weight: 600; color: var(--text-muted);
   cursor: pointer; position: relative; white-space: nowrap; display: inline-flex; gap: 6px; align-items: center; }
 .chat-tab:hover { color: var(--text); }
