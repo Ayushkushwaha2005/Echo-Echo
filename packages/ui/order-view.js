@@ -15,7 +15,7 @@
 
 /* All Order / Summary / Completed / Cancelled, as in the reference. */
 export const ORDER_TABS = [
-  ['all', 'All Order'], ['summary', 'Summary'], ['completed', 'Completed'], ['cancelled', 'Cancelled'],
+  ['all', 'All Orders'], ['summary', 'Summary'], ['completed', 'Completed'], ['cancelled', 'Cancelled'],
 ];
 export const TAB_STATE = { all: '', completed: 'delivered', cancelled: 'cancelled,refunded' };
 

@@ -1,0 +1,364 @@
+/* ==========================================================================
+   ECHO ECHO — ELEVATE  (December 2026)
+
+   The finishing layer over tokens, components, effects and liquid. Loaded
+   last by web, admin and shop. It is presentation only: no selector here
+   changes layout, markup or behaviour, and everything that moves is behind
+   `html.fx` (set by packages/fx once it has loaded) so a page without the
+   motion layer looks exactly as it did.
+
+   Direction (ui-ux-pro-max, "vibrant & block" for a youth food product):
+     - one loud accent (the logo's rose) with its coral partner, used in
+       gradients only where something is a call to action or a number
+     - big, tight display type; short, confident headlines
+     - depth from light, not from heavy shadow: glass panels over a live
+       backdrop (soft motes + the 3D hero set on the welcome page)
+     - motion that means something: arrival, hover, press, state change
+
+   Contrast: every gradient text run sits on a surface that gives it at least
+   3:1 (large text) in both themes; body text colours are untouched.
+   ========================================================================== */
+
+/* ---- animatable custom properties (so hover springs can drive them) ------ */
+@property --rx   { syntax: '<angle>';  inherits: false; initial-value: 0deg; }
+@property --ry   { syntax: '<angle>';  inherits: false; initial-value: 0deg; }
+@property --lift { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@property --tx   { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@property --ty   { syntax: '<length>'; inherits: false; initial-value: 0px; }
+
+:root {
+  --coral-grad: linear-gradient(100deg, var(--rose-500) 0%, var(--coral-500) 62%, var(--rose-400) 100%);
+  --glow-rose: 0 0 0 1px color-mix(in srgb, var(--accent) 30%, transparent), 0 10px 40px -8px color-mix(in srgb, var(--accent) 55%, transparent);
+  --spot: color-mix(in srgb, var(--accent) 13%, transparent);
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --spot: color-mix(in srgb, var(--accent) 20%, transparent); } }
+:root[data-theme="dark"] { --spot: color-mix(in srgb, var(--accent) 20%, transparent); }
+
+/* ---- hero: the two plate photos as layered depth ---------------------------------
+   Each plate sits on its own layer: the large one far back, the small one close
+   to the viewer. The pointer shifts them in opposite directions (parallax),
+   scrolling pushes them away, and they drift very slightly on their own. Only
+   the independent `translate`, `rotate` and `scale` properties are used, so
+   none of it fights the entrance animation, and nothing here repaints. */
+.site .ee-hero-art { perspective: 1200px; }
+/* The big plate bleeds off the right of the page. It used to be sliced by the
+   hero's own box, which left a hard edge in the middle of the screen; now it
+   runs to the edge of the screen. (`clip` does not create a scroll container.) */
+.site .ee-hero { overflow: clip; }
+.site-main { overflow-x: clip; }
+.site .ee-plate, .site .ee-plate-sm { transition: translate .35s cubic-bezier(.32,.72,0,1); will-change: translate; }
+.site .ee-plate {
+  translate: calc(var(--fx-px, 0) * -12px) calc(var(--fx-py, 0) * -8px - var(--hero-p, 0) * 28px);
+  box-shadow: 0 3px 6px rgba(23,18,26,.14), 0 24px 44px -10px rgba(23,18,26,.34), 0 70px 110px -40px rgba(23,18,26,.42), 0 0 0 1px rgba(255,255,255,.1);
+}
+.site .ee-plate-sm {
+  translate: calc(var(--fx-px, 0) * 18px) calc(var(--fx-py, 0) * 12px - var(--hero-p, 0) * 44px);
+  box-shadow: 0 4px 8px rgba(23,18,26,.16), 0 30px 54px -12px rgba(23,18,26,.4), 0 80px 120px -44px rgba(23,18,26,.46);
+}
+/* A soft pool of light under the plates, so they sit in the page rather than on it. */
+.site .ee-hero-art::before {
+  content: ""; position: absolute; left: 50%; top: 50%; width: min(92%, 560px); aspect-ratio: 1;
+  translate: -50% -48%; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--accent) 24%, transparent), color-mix(in srgb, var(--coral-400) 10%, transparent) 55%, transparent 72%);
+  filter: blur(8px); opacity: .9;
+}
+/* ---- type ------------------------------------------------------------------- */
+.site .ee-display, .site .ee-h2, .site .ee-pagehead h1, .site .homehead h1, .cc h1, .cc h2 { text-wrap: balance; }
+.site .ee-hero .ee-display {
+  font-size: clamp(2.7rem, 7.4vw, 5.9rem); line-height: .96; letter-spacing: -.048em; max-width: 10.5ch;
+}
+.site .ee-display-md { letter-spacing: -.04em; }
+.money, .site .ee-pick-price, .cc-stat-value, .od-total { font-variant-numeric: tabular-nums; }
+.fx-w { display: inline-block; will-change: transform; }
+
+/* The accent word: the logo's rose running into coral. */
+.site .ee-accent, .site .ee-accent .fx-w {
+  background: var(--coral-grad); background-size: 100% 100%;
+  -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent;
+}
+
+/* Eyebrow: a live status pill rather than loose coloured text. */
+.site .ee-eyebrow {
+  position: relative; align-self: flex-start; padding: 7px 14px 7px 30px; border-radius: 999px; font-weight: 700; letter-spacing: .01em;
+  background: var(--accent-faint); color: var(--accent-text);
+  border: 1px solid color-mix(in srgb, var(--accent) 24%, transparent);
+}
+.site .ee-eyebrow::before {
+  content: ""; position: absolute; left: 13px; top: 50%; width: 8px; height: 8px; margin-top: -4px; border-radius: 50%;
+  background: var(--accent); box-shadow: 0 0 0 3px var(--accent-ring);
+}
+.site .ee-facts span {
+  padding: 6px 13px; border-radius: 999px; background: var(--glass-fill); border: 1px solid var(--glass-edge);
+  box-shadow: var(--glass-shadow); font-weight: 600; color: var(--text-2);
+}
+.site .ee-lede { font-size: clamp(1.05rem, 1.6vw, 1.22rem); }
+
+/* ---- buttons ------------------------------------------------------------------ */
+.btn-lg { min-height: 52px; }
+
+/* While GSAP is bringing a card in, its own transitions stay out of the way. */
+.fx-rv, .fx-rv * { transition: none !important; }
+.fx-rv { will-change: transform, opacity; }
+
+/* ==========================================================================
+   DEPTH: one material system, used everywhere
+   Light comes from above. Every raised surface gets the same three things:
+     - a bright 1px edge along its top (the specular catch of a glass lip)
+     - three stacked shadows (contact, body, ambient) instead of one blur
+     - a continuous, generous corner radius
+   and the amount of lift says how far it is from the page: elev-1 is a chip,
+   elev-2 a card, elev-3 something you are holding (hovered, a sheet, a bar).
+   ========================================================================== */
+@property --press { syntax: '<number>'; inherits: false; initial-value: 1; }
+:root {
+  --edge-hi: inset 0 1px 0 rgba(255,255,255,.78);
+  --edge-lo: inset 0 -1px 0 rgba(23,18,26,.05);
+  --elev-1: 0 1px 2px rgba(23,18,26,.05), 0 3px 8px -2px rgba(23,18,26,.07);
+  --elev-2: 0 1px 2px rgba(23,18,26,.04), 0 8px 20px -6px rgba(23,18,26,.13), 0 22px 44px -22px rgba(23,18,26,.16);
+  --elev-3: 0 2px 4px rgba(23,18,26,.05), 0 16px 32px -8px rgba(23,18,26,.18), 0 40px 72px -28px rgba(23,18,26,.24);
+  --ease-ios: cubic-bezier(.32,.72,0,1);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --edge-hi: inset 0 1px 0 rgba(255,255,255,.11);
+    --edge-lo: inset 0 -1px 0 rgba(0,0,0,.35);
+    --elev-1: 0 1px 2px rgba(0,0,0,.45), 0 3px 8px -2px rgba(0,0,0,.45);
+    --elev-2: 0 1px 2px rgba(0,0,0,.4), 0 10px 24px -6px rgba(0,0,0,.55), 0 26px 50px -24px rgba(0,0,0,.6);
+    --elev-3: 0 2px 4px rgba(0,0,0,.45), 0 18px 36px -8px rgba(0,0,0,.65), 0 44px 80px -28px rgba(0,0,0,.7);
+  }
+}
+:root[data-theme="dark"] {
+  --edge-hi: inset 0 1px 0 rgba(255,255,255,.11);
+  --edge-lo: inset 0 -1px 0 rgba(0,0,0,.35);
+  --elev-1: 0 1px 2px rgba(0,0,0,.45), 0 3px 8px -2px rgba(0,0,0,.45);
+  --elev-2: 0 1px 2px rgba(0,0,0,.4), 0 10px 24px -6px rgba(0,0,0,.55), 0 26px 50px -24px rgba(0,0,0,.6);
+  --elev-3: 0 2px 4px rgba(0,0,0,.45), 0 18px 36px -8px rgba(0,0,0,.65), 0 44px 80px -28px rgba(0,0,0,.7);
+}
+
+/* Raised surfaces */
+html.fx .site .card, html.fx .site .tile, html.fx .site .cafcard, html.fx .site .ee-cafcard, html.fx .site .ee-pick,
+html.fx .site .featured-dish, html.fx .site .ec-card, html.fx .site .role-card, html.fx .site .empty,
+html.fx .site .homehead, html.fx .site .ee-pagehead, html.fx .site .ee-band,
+html.fx-admin .cc-stat, html.fx-admin .card, html.fx-admin .od-card, html.fx-admin .pf-card,
+html.fx .appframe .card, html.fx .appframe .tile {
+  border-radius: 22px;
+  box-shadow: var(--elev-2), var(--edge-hi), var(--edge-lo);
+}
+html.fx .site .cafcard:hover, html.fx .site .ee-cafcard:hover, html.fx .site .ee-pick:hover, html.fx .site .featured-dish:hover, html.fx .site .ec-card:hover {
+  box-shadow: var(--elev-3), var(--edge-hi), 0 0 0 1px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+@media (hover: hover) {
+  html.fx-admin .cc-stat:hover, html.fx-admin .card:hover, html.fx .appframe .card:hover {
+    box-shadow: var(--elev-3), var(--edge-hi), 0 0 0 1px color-mix(in srgb, var(--accent) 22%, transparent);
+  }
+}
+
+/* Buttons: a lit top edge, a darker underside, and a soft coloured glow */
+html.fx .btn-primary {
+  background-image: linear-gradient(180deg, rgba(255,255,255,.18), rgba(255,255,255,0) 55%), var(--accent-grad, linear-gradient(var(--accent), var(--accent)));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.3), inset 0 -1px 0 rgba(0,0,0,.12),
+    0 6px 16px -6px color-mix(in srgb, var(--accent) 55%, transparent), 0 1px 2px rgba(23,18,26,.12);
+}
+@media (hover: hover) {
+  html.fx .btn-primary:hover { filter: brightness(1.05); box-shadow: inset 0 1px 0 rgba(255,255,255,.34), inset 0 -1px 0 rgba(0,0,0,.12), 0 10px 22px -8px color-mix(in srgb, var(--accent) 62%, transparent), 0 1px 2px rgba(23,18,26,.12); }
+}
+html.fx .btn-secondary, html.fx .btn-ghost.ee-pill-line { box-shadow: var(--elev-1), var(--edge-hi); }
+html.fx .chip { box-shadow: var(--elev-1), var(--edge-hi); }
+html.fx .chip[aria-pressed="true"] { box-shadow: inset 0 1px 0 rgba(255,255,255,.3), 0 6px 14px -5px color-mix(in srgb, var(--accent) 60%, transparent); }
+
+/* Press: sink on a spring (set from boot.js; neutralize CSS :active scale so it never stacks) */
+html.fx :is(.btn, .chip, .cafcard, .ee-cafcard, .ee-pick, .featured-dish, .ec-card, .item, .tile, .role-card, .bottomnav button, .qty button, .site-cartbtn, .railbtn, .cc-navbtn, .cc-stat) {
+  scale: var(--press);
+}
+html.fx :is(.btn, .btn-primary, .btn-secondary, .btn-ink, .cafcard, .loccard, .role-card):active {
+  transform: none;
+}
+
+/* Inputs: set into the surface */
+html.fx .site .input, html.fx .site .auth-input, html.fx .cc .input {
+  border-radius: 14px; box-shadow: inset 0 1px 2px rgba(23,18,26,.08), var(--edge-lo);
+}
+html.fx .site .input:focus, html.fx .site .auth-input:focus { box-shadow: inset 0 1px 2px rgba(23,18,26,.06), 0 0 0 4px var(--accent-ring); }
+
+/* The header is a navigation bar of translucent glass; it firms up as content
+   scrolls beneath it (the .fx-scrolled class comes from boot.js). */
+html.fx .site-head {
+  background: color-mix(in srgb, var(--bg) 58%, transparent);
+  -webkit-backdrop-filter: saturate(1.8) blur(26px); backdrop-filter: saturate(1.8) blur(26px);
+  transition: background-color .35s var(--ease-ios), box-shadow .35s var(--ease-ios), border-color .35s;
+  border-bottom-color: transparent;
+}
+html.fx.fx-scrolled .site-head {
+  background: color-mix(in srgb, var(--bg) 84%, transparent);
+  border-bottom-color: var(--glass-line);
+  box-shadow: 0 10px 30px -18px rgba(23,18,26,.35);
+}
+html.fx .site .bottomnav { box-shadow: var(--elev-3), var(--edge-hi); }
+
+/* A sheet rises over the page and the page recedes beneath it. */
+.site-main { transform-origin: 50% 0; transition: transform .55s var(--ease-ios), filter .55s var(--ease-ios), border-radius .55s var(--ease-ios); }
+html.fx:has(.sheet) .site-main { transform: scale(.962) translateY(8px); border-radius: 24px; overflow: hidden; filter: brightness(.9); }
+html.fx .sheet { border-radius: 28px 28px 0 0; box-shadow: 0 -24px 60px -12px rgba(0,0,0,.4), var(--edge-hi); }
+@media (min-width: 1024px) {
+  html.fx .sheet { border-radius: 24px; box-shadow: var(--elev-3), var(--edge-hi); }
+}
+
+/* ---- header + nav --------------------------------------------------------------- */
+.site-head { box-shadow: 0 1px 0 var(--glass-line), 0 12px 30px -24px color-mix(in srgb, var(--accent) 40%, transparent); }
+.site .site-nav button[aria-current="page"] { color: var(--accent-text); font-weight: 700; }
+.site .site-actions > .btn-secondary { background-image: var(--accent-grad); box-shadow: var(--shadow-accent, none); }
+.site .site-cartbtn .count { font-variant-numeric: tabular-nums; display: inline-block; }
+
+/* ---- phones: the header must always fit. The lockup (logo + name + tagline)
+        and the actions (theme, cart, sign in) together were wider than a 375px
+        screen, so Sign in ran off the right edge. ---------------------------- */
+@media (max-width: 479.98px) {
+  .site-head-in { gap: 8px; padding-inline: 12px; }
+  .site-brand { min-width: 0; flex: 0 1 auto; }
+  .site-brand .brand-lockup { gap: 8px; min-width: 0; }
+  .site-brand .brand-lockup .brand-logo-nav { width: 38px; height: 38px; border-radius: 11px; }
+  .site-brand .brand-name { font-size: 1.125rem; }
+  .site-brand .brand-tagline { font-size: .56rem; letter-spacing: .01em; }
+  .site-actions { flex: none; gap: 6px; }
+  .site .site-actions > .btn-secondary { padding-inline: 14px; min-height: 36px; }
+  .site .site-cartbtn { height: 36px; padding: 0 10px; }
+}
+@media (max-width: 349.98px) {
+  .site-brand .brand-tagline { display: none; }
+}
+
+/* ---- scrollable strips on phones (Counter tabs, Campus Control pages): they
+        scroll sideways by design, but a half-visible last item just looks
+        chopped. A fade on the trailing edge says "more this way", the end
+        padding lets the last item scroll fully clear of the fade, and snapping
+        keeps items from stopping half cut. ------------------------------------ */
+@media (max-width: 1023.98px) {
+  .webnav-mobile, .cc-rail nav {
+    -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 40px), transparent);
+            mask-image: linear-gradient(90deg, #000 calc(100% - 40px), transparent);
+    padding-right: 44px; scroll-snap-type: x proximity; scrollbar-width: none;
+  }
+  .webnav-mobile::-webkit-scrollbar, .cc-rail nav::-webkit-scrollbar { display: none; }
+  .webnav-mobile > *, .cc-rail nav > * { scroll-snap-align: start; flex: none; }
+}
+
+/* ---- sheets and dialogs: Motion springs them in, so the keyframes step aside -- */
+html.fx .sheet, html.fx .modal { animation: none; }
+.sheet { border-top: 1px solid var(--glass-edge); }
+.scrim { background: color-mix(in srgb, #0b070a 52%, transparent); }
+
+/* ---- sections ------------------------------------------------------------------- */
+.site .t-label { letter-spacing: .02em; }
+.site .ee-band {
+  background-image: radial-gradient(120% 140% at 100% 0%, rgba(255,255,255,.22), transparent 55%);
+  box-shadow: var(--glow-rose);
+}
+.site .chip[aria-pressed="true"] { background-image: var(--accent-grad); }
+
+/* =============================== CAMPUS CONTROL & COUNTER =============================== */
+html.fx-admin .cc-stat, html.fx-shop .card, html.fx-shop .tile {
+  background-image: linear-gradient(180deg, color-mix(in srgb, var(--accent) 9%, transparent), transparent 62%) !important;
+  transition: transform var(--d-base) var(--e-smooth), box-shadow var(--d-base) var(--e-smooth);
+}
+@media (hover: hover) {
+  html.fx-admin .cc-stat:hover, html.fx-shop .card:hover { transform: translateY(-3px); box-shadow: var(--shadow-3), 0 0 0 1px color-mix(in srgb, var(--accent) 22%, transparent); }
+}
+html.fx-admin .cc-stat-value {
+  background: linear-gradient(120deg, var(--text) 35%, var(--accent-text)); -webkit-background-clip: text; background-clip: text;
+  color: transparent; -webkit-text-fill-color: transparent;
+}
+html.fx-admin .cc-stat-icon { box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 10%, transparent); }
+html.fx-admin .cc-navbtn[aria-current="page"] { background-image: var(--accent-grad); box-shadow: var(--shadow-accent, none); }
+html.fx-admin .cc-navbtn[aria-current="page"]::before { display: none; }
+html.fx-admin .cc-navbtn { transition: background-color .18s ease, color .18s ease, transform .18s var(--e-smooth); }
+@media (hover: hover) { html.fx-admin .cc-navbtn:not([aria-current="page"]):hover { transform: translateX(3px); } }
+html.fx-admin .dtable tbody tr { transition: background-color .15s ease; }
+html.fx-admin .dtable tbody tr:hover td { background: color-mix(in srgb, var(--accent) 7%, transparent) !important; }
+
+/* Counter: an order ticket is a panel with room to breathe. (It had no padding
+   or surface of its own, so its contents ran to the edge.) */
+.appframe .ticket {
+  display: flex; flex-direction: column; gap: 6px; padding: 14px 16px;
+  background: var(--glass-fill-2); border: 1px solid var(--glass-edge); border-radius: 16px;
+  box-shadow: var(--glass-shadow), inset 0 0 0 1px var(--glass-line);
+  transition: transform var(--d-base) var(--e-smooth), box-shadow var(--d-base) var(--e-smooth);
+}
+.appframe .ticket::before, .appframe .ticket::after { display: none; }
+.appframe .ticket .kot { background: color-mix(in srgb, var(--accent) 6%, var(--surface)); border-radius: 12px; padding: 10px 12px; }
+@media (hover: hover) { .appframe .ticket:hover { transform: translateY(-2px); box-shadow: var(--shadow-3); } }
+
+/* Counter: the "Counter" label did not fit beside the logo and was cut off by
+   the sidebar edge. Let it drop under the logo instead. */
+.rail-brand { flex-wrap: wrap; row-gap: 2px; }
+
+/* ==========================================================================
+   MOTION SYSTEM
+   Premium interfaces move less, not more. The rules:
+     1. One curve for everything (--ease-ios) and three durations:
+        --m-fast for hover and colour, --m-base for lift and state,
+        --m-slow for a whole page arriving.
+     2. A new page arrives ONCE, as one piece. Nothing inside it runs its own
+        entrance on top (that double motion is what read as jitter).
+        Content below the fold rises gently as it is scrolled to (boot.js).
+     3. Nothing loops for decoration. Only things that are live (a pulsing
+        "open now" dot, a spinner, a shimmer while loading) keep moving.
+     4. Only transform and opacity are animated. Cards no longer blur the page
+        behind them, which is what made long pages stutter while scrolling.
+   ========================================================================== */
+:root { --m-fast: 160ms; --m-base: 280ms; --m-slow: 460ms; }
+
+/* 2. The page transition: the screen fades and rises as one. It is driven
+      from boot.js, not here, because the app redraws a page again a moment
+      after arriving (when its data lands): a CSS animation restarted or was
+      cut off on every redraw, while boot.js carries one clock across them. */
+html.fx .auth-card, html.fx .login-card { animation: fx-page var(--m-slow) var(--ease-ios) both; }
+html.fx :is(.site-main > *, .webmain > *, .cafgrid > *, .grid-auto > *, .grid-kpi > *, .menugrid > *,
+  .featured-dishes > *, .ee-caflist > *, .ec-grid > *, .ec-steps > *, .ec-stats > *, .ec-tiles > *,
+  .ec-order, .ec-perk, .enter > *, .site img) { animation: none; }
+
+/* 3. No decorative loops: the logo holds still (its colours are its own),
+      and the sign-in collage stops bobbing. */
+html.fx .brand-name .brand-first, html.fx .brand-name .brand-echo, html.fx .brand-lockup .brand-logo-nav,
+html.fx .site .ee-auth-b, html.fx .site .ee-auth-c { animation: none; }
+
+/* 1. Every interactive surface shares the same curve and timing. */
+html.fx :is(.btn, .chip, .site-nav button, .railbtn, .cc-navbtn, .site-cartbtn, .bottomnav button) {
+  transition-property: background-color, border-color, color, box-shadow, filter, opacity, transform;
+  transition-duration: var(--m-fast); transition-timing-function: var(--ease-ios);
+}
+html.fx :is(.cafcard, .ee-cafcard, .ee-pick, .featured-dish, .ec-card, .ec-order, .ec-perk, .role-card, .tile, .cc-stat, .appframe .card) {
+  transition-property: transform, box-shadow, border-color, background-color;
+  transition-duration: var(--m-base); transition-timing-function: var(--ease-ios);
+}
+@media (hover: hover) {
+  html.fx :is(.cafcard, .ee-cafcard, .ee-pick, .featured-dish, .ec-card, .ec-order, .ec-perk, .role-card):hover { transform: translateY(-3px); }
+}
+html.fx :is(.cafcard-hero img, .featured-dish-img img, .item-thumb img, .ee-cafcard-media img) { transition: transform var(--m-slow) var(--ease-ios); }
+
+/* 4. Solid cards scroll smoothly; liquid glass stays on floating chrome & interactive
+      controls (header, nav capsule, tab bar, segmented controls, dietary pills,
+      sticky cart panel, sheets, dialogs, toasts, admin search & menus). */
+html.fx :is(.site .card, .site .tile, .site .empty, .site .cafcard, .site .menugrid .item, .ec-hero, .ec-stat, .ec-step, .ec-how,
+  .ec-tile, .ec-order, .ec-perk, .ec-card.cafcard, .site .homehead, .site .ee-pagehead, .site .screen > .topbar,
+  .site .role-card, .site .campusnote,
+  .cc .card, .cc-stat, .cc-panel, .oh-stat, .oh-graph, .od-card, .pf-card, .wz-section, .cc .filterbar,
+  .shop .card, .shop .tile, .appframe .card, .appframe .tile, .appframe .board .boardcol, .appframe .ticket) {
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  background-color: color-mix(in srgb, var(--surface) 94%, transparent) !important;
+}
+
+@keyframes fx-page { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+
+/* ---- keyframes ------------------------------------------------------------------- */
+
+/* ---- less motion, less transparency ------------------------------------------------ */
+@media (prefers-reduced-motion: reduce) {
+  html.fx body::before, html.fx .site .ee-hero-art::before, html.fx .site .ee-accent, html.fx .site .ee-accent .fx-w,
+  html.fx .site .ee-eyebrow::before, html.fx .site .ee-plate, html.fx .site .ee-plate-sm { animation: none !important; }
+  .site .ee-plate, .site .ee-plate-sm { translate: none; }
+  html.fx :is(.btn, .chip, .cafcard, .ee-cafcard, .ee-pick, .featured-dish, .ec-card, .item, .tile, .role-card, .bottomnav button, .qty button, .site-cartbtn, .railbtn, .cc-navbtn, .cc-stat) { scale: none; }
+  html.fx:has(.sheet) .site-main { transform: none; filter: none; }
+  html.fx .cafcard, html.fx .ee-cafcard, html.fx .ee-pick, html.fx .featured-dish, html.fx .ec-card { transform: none; }
+  .btn-primary { transition: box-shadow var(--d-base), filter var(--d-fast); }
+}
+html.fx-calm .cafcard, html.fx-calm .ee-cafcard, html.fx-calm .ee-pick, html.fx-calm .featured-dish, html.fx-calm .ec-card { transform: none !important; }

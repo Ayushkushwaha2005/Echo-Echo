@@ -30,11 +30,10 @@ body { font-feature-settings: "ss01", "cv11"; }
 ::-webkit-scrollbar-thumb { background: var(--line-strong); border-radius: 99px; border: 3px solid transparent; background-clip: content-box; }
 ::-webkit-scrollbar-thumb:hover { background: var(--text-faint); background-clip: content-box; border: 3px solid transparent; }
 
-/* One focus ring everywhere, keyboard only */
+/* One focus ring everywhere, keyboard only (follows each control's own radius) */
 :where(a, button, [role="button"], input, select, textarea, summary, [tabindex]):focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
-  border-radius: inherit;
 }
 
 /* ---- Buttons ------------------------------------------------------------- */
@@ -201,13 +200,15 @@ body { font-feature-settings: "ss01", "cv11"; }
 .site .screen > .reading, .site .screen > .narrow { margin-inline: auto; }
 
 
-/* ---- Full width (Dec 2026): pages run edge to edge with a small gutter --- */
-:root { --site-max: 100%; --site-gutter: clamp(16px, 2.5vw, 48px); }
-.site-head-in, .site-main, .wrapmax, .site .ee-bandhero-in { max-width: none; width: 100%; }
+/* ---- Balanced container widths (restored for crisp desktop measure) --- */
+:root { --site-max: 1360px; --site-gutter: clamp(16px, 3vw, 40px); }
+.site-head-in, .site-main, .wrapmax, .site .ee-bandhero-in { max-width: var(--site-max); width: 100%; margin-inline: auto; }
 .site-main > .screen > .pad, .site-head-in { padding-inline: var(--site-gutter); }
-/* Narrow pages use the full width too: forms stay readable via their own cards */
-.reading, .narrow { max-width: none; }
-.site .screen:has(> .reading) > .topbar, .site .screen:has(> .narrow) > .topbar { max-width: none; }
+/* Forms and onboarding steps stay comfortably centred instead of stretching 1400px */
+.reading { max-width: 820px; width: 100%; margin-inline: auto; }
+.narrow  { max-width: 620px; width: 100%; margin-inline: auto; }
+.site .screen:has(> .reading) > .topbar { max-width: 820px; margin-inline: auto; width: 100%; }
+.site .screen:has(> .narrow)  > .topbar { max-width: 620px; margin-inline: auto; width: 100%; }
 /* More café columns on very wide screens */
 @media (min-width: 1700px) { .site .ee-caflist { grid-template-columns: repeat(auto-fit, minmax(620px, 1fr)) !important; } }
 .site .cafgrid:not(.ee-caflist) { grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)) !important; }
@@ -227,11 +228,7 @@ body::before {
     radial-gradient(45% 40% at 70% 95%, var(--amb-3), transparent 70%),
     radial-gradient(35% 35% at 5% 85%,  var(--amb-2), transparent 70%);
 }
-/* matte grain: very faint, so panels read as frosted rather than glossy */
-body::after {
-  content: ""; position: fixed; inset: 0; z-index: 9999; pointer-events: none; opacity: .035;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-}
+/* Noise overlay removed: crisp iOS-grade rendering without full-viewport feTurbulence */
 .site, .site-main, .screen, #app { background: transparent; }
 
 /* ---- One glass recipe ---------------------------------------------------- */

@@ -37,8 +37,17 @@ let queued = false;
 const run = () => {
   if (queued) return;
   queued = true;
-  requestAnimationFrame(() => { queued = false; label(document); showActiveTab(); });
+  requestAnimationFrame(() => { queued = false; label(document); });
 };
+
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape') return;
+  const cc = document.querySelector('.cc.cc-drawer-open');
+  if (cc) {
+    cc.classList.remove('cc-drawer-open');
+    document.querySelector('.cc-menu-trigger')?.setAttribute('aria-expanded', 'false');
+  }
+});
 
 const start = () => {
   const app = document.getElementById('app');
