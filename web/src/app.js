@@ -32,6 +32,8 @@ import { otpField, otpState, otpSucceeded } from '../../packages/ui/otp-field.js
 import { startSiteSync, applyToDocument, liveBanners, linkAttrs } from '../../packages/data/site-config.js';
 import { ThemeSwitch, bindThemeSwitch } from '../../packages/ui/theme-switch.js';
 import { initLiquid, liquidSync } from '../../packages/ui/liquid.js';
+import { brandingFor } from '../../packages/data/college-branding.js';
+import { FoodShuffle, CravingStrip, syncFoodShuffle } from '../../packages/ui/food-shuffle.js';
 
 restoreTheme();
 /* The light/dark switch in the header is the site's one theme control. */
@@ -273,6 +275,11 @@ const campusLabel = () => {
   const c = signedIn() ? myProfile()?.campus : browseCampus();
   return c ? `UPES ${c.name.replace(/ Campus$/, '')}` : 'UPES';
 };
+/* The campus the student actually CHOSE (their profile, or the pick made
+   during sign-up). College branding is drawn only for this; the default
+   campus a signed-out visitor browses is not a choice. */
+const chosenCampus = () => myProfile()?.campus || (S.auth?.campusId ? campusById(S.auth.campusId) : null);
+const chosenBrand = () => brandingFor(chosenCampus());
 const campusOpen = () => !browseCampus() || browseCampus().available;
 /* The campus row as the SERVER described it. `available` is the server's
    word, never a local guess, and it is what every campus control checks. */
@@ -560,7 +567,7 @@ const HeroStat = (v, l) => `<div class="ec-stat"><div class="ec-stat-v">${v}</di
 const CafCard = (c) => `
   <button class="cafcard ec-card ${c.open || c.checking ? 'is-open' : 'closed'}" data-act="menu" data-caf="${c.id}">
     <div class="ec-media">
-      ${hasCafPhoto(c) ? CafPhoto(c, { slot: 16 / 10, sizes: [100, 50, 33] })
+      ${hasCafPhoto(c) ? CafPhoto(c, { slot: 2, sizes: [100, 50, 33] })
         : `<div class="ec-mark" style="background:${c.heroBg}"><div class="cafmark" style="background:${c.markBg}" aria-hidden="true">${esc(c.mark)}</div></div>`}
       <span class="ec-status ${c.open ? 'is-open' : c.checking ? 'is-checking' : ''}"><i></i>${c.checking ? 'Checking' : c.open ? 'Open now' : 'Closed'}</span>
     </div>
@@ -696,11 +703,51 @@ function PicksBlock(cafs, heading, head = true) {
   </section>`;
 }
 
-const DeliverBand = () => `<button class="ee-band" data-act="go" data-route="deliver">
-    <span class="ee-band-h">Walking past the café anyway?</span>
-    <span class="ee-band-p">Verified students earn by delivering campus orders between classes.</span>
-    <span class="ee-band-cta">Deliver with ${BRAND} →</span>
+const DeliverBand = () => `<button class="ee-band cb-earn" data-act="go" data-route="deliver">
+    <span class="cb-earn-ico" aria-hidden="true">${Ico(I.bike, 30)}</span>
+    <span class="cb-earn-copy"><span class="ee-band-h">Want to earn while on campus?</span>
+    <span class="ee-band-p">Deliver orders between your classes and be part of ${BRAND}.</span></span>
+    <span class="ee-band-cta cb-earn-go" aria-label="Deliver with ${BRAND}">→</span>
   </button>`;
+
+/* ---------- college-branded hero with the food shuffle (Dec 2026) ---------
+   Plates are the stock dish photos the menus already use (veg only, from
+   packages/media/photos.js), paired main + side. Nothing here is fetched. */
+const HERO_PAIRS = [
+  ['Cheese Garlic Sandwich', 'Cold Mocha Coffee'],
+  ['Cheese Fries', 'Extra Strong Cold Coffee'],
+  ['Cheese Corn Pasta', 'Kulhad Tea'],
+  ['Chocolate Sundae', 'Hazelnut Coffee'],
+  ['Classic Fries', 'Cold Coffee'],
+];
+const heroPlates = () => HERO_PAIRS.map(([a, b]) => {
+  const m = dishPhoto(a), sd = dishPhoto(b);
+  return m ? { name: a, src: m.src, alt: m.alt || a, side: sd ? { src: sd.src, alt: sd.alt || b } : null } : null;
+}).filter(Boolean);
+
+const FeatureStrip = () => `<ul class="cb-features" aria-label="Why ${BRAND}">
+    <li>${Ico(I.pin, 26)}<span>Campus-only</span></li>
+    <li>${Ico(I.bike, 26)}<span>Student delivered</span></li>
+    <li>${Ico(I.store, 26)}<span>Real café prices</span></li>
+    <li>${Ico(KIT.shield || I.user, 26)}<span>Verified students</span></li>
+  </ul>`;
+
+/* heading/accent/body/CTA come from the caller (the published settings). */
+function CraveHero({ plates = heroPlates(), heading, accent = '', body = '', cta = '', compact = false }) {
+  const b = chosenBrand();
+  const bg = b?.backdrop;
+  return `<section class="cb-hero fs-host${compact ? ' cb-hero-compact' : ''}${bg ? ' has-backdrop' : ''}"
+      ${b?.college ? `data-college="${esc(b.college)}"` : ''}>
+    ${bg ? `<img class="cb-backdrop" src="${esc(bg.src)}" alt="" style="object-position:${esc(bg.position || '50% 50%')}" decoding="async">` : ''}
+    <div class="cb-hero-copy enter">
+      ${b ? `<span class="cb-chip">${Ico(I.pin, 16)}${esc(b.label)}</span>` : `<span class="cb-chip cb-chip-neutral">${Ico(I.pin, 16)}Campus food delivery</span>`}
+      <h1 class="cb-title">${esc(heading)}${accent ? ` <span class="cb-accent">${esc(accent)}</span>` : ''}${accent ? '.' : ''}</h1>
+      ${body ? `<p class="cb-lede">${esc(body)}</p>` : ''}
+      ${cta}
+    </div>
+    <div class="cb-hero-art">${FoodShuffle(plates)}</div>
+  </section>`;
+}
 
 /* The food collage beside the sign-in forms. */
 const AuthArt = () => `<div class="ee-auth-art" aria-hidden="true">
@@ -722,28 +769,21 @@ function ScrWelcome() {
      "Browse cafés first" and the Cafés tab. The complete logo is in the header
      directly above, so the hero does not repeat it. The words, the image and
      the two buttons are the published website settings (Campus Control). */
-  const plate = img || plateSrc('Kulhad Tea');
-  const side = plateSrc('Cold Coffee');
+  /* A hero image published from Campus Control leads the shuffle. */
+  const plates = img ? [{ name: 'Featured', src: img, alt: '' }, ...heroPlates()] : heroPlates();
   const cafs = vs?.ok && !vs.v.checking ? vs.v.vendors : [];
   return `<div class="screen no-nav welcome ee-welcome">
-    <section class="ee-hero welcome-fold">
-      <div class="ee-hero-copy enter">
-        ${h.eyebrow ? `<span class="ee-eyebrow">${esc(h.eyebrow)}</span>` : ''}
-        <h1 class="t-hero ee-display">${esc(h.heading)}${h.headingAccent ? ` <span class="ee-accent">${esc(h.headingAccent)}</span>` : ''}.</h1>
-        ${h.body ? `<p class="ee-lede">${esc(h.body)}</p>` : ''}
+    <div class="pad cb-wrap">
+    ${CraveHero({ plates, heading: h.heading, accent: h.headingAccent, body: h.body, cta: `
         <div class="ee-cta welcome-cta">
           ${SiteLink(h.primaryLink, h.primaryLabel, 'btn btn-primary btn-lg ee-pill')}
           ${f.browseFirst && h.secondaryLabel ? SiteLink(h.secondaryLink, h.secondaryLabel, 'btn btn-ghost btn-lg ee-pill ee-pill-line') : ''}
         </div>
-        <div class="ee-facts"><span>UPES Bidholi only</span>${open === null ? '' : `<span>${open} café${open === 1 ? '' : 's'} open now</span>`}</div>
-        <p class="t-xs faint">Only students with a verified university email can order here.</p>
-      </div>
-      <div class="ee-hero-art" aria-hidden="true">
-        ${plate ? `<img class="ee-plate" src="${esc(plate)}" alt="" decoding="async" fetchpriority="high" data-fallback="hide">` : ''}
-        ${side ? `<img class="ee-plate-sm" src="${esc(side)}" alt="" decoding="async" loading="lazy" data-fallback="hide">` : ''}
-      </div>
-    </section>
+        <div class="ee-facts">${open === null ? '' : `<span>${open} café${open === 1 ? '' : 's'} open now</span>`}<span>Verified university email needed to order</span></div>` })}
+    </div>
     <div class="pad ee-after">
+      ${CravingStrip(plates)}
+      ${FeatureStrip()}
       ${PicksBlock(cafs)}
       ${f.deliverPromo ? DeliverBand() : ''}
     </div>
@@ -1280,14 +1320,16 @@ function ScrHome() {
   };
 
   return `<div class="screen">
-    <div class="homehead">
-      <div class="t-sm muted">${greet}${signedIn() ? `, ${esc(firstName())}` : ''}</div>
-      <div class="homehead-row">
-        <h1 class="t-display ee-display ee-display-md">${esc(cfg.home.title)}</h1>
+    <div class="pad cb-wrap">
+      <div class="between cb-greet"><span class="t-sm muted">${greet}${signedIn() ? `, ${esc(firstName())}` : ''}</span>
         ${signedIn()
-          ? `<button class="avatar avatar-sm hide-lg" data-act="go" data-route="profile" aria-label="Profile">${esc(initials(S.me.user.name))}</button>` : ''}
-      </div>
-      ${campusOpen() ? LocLine() : `<span class="t-sm t-strong">${esc(browseCampus().name)}</span>`}
+          ? `<button class="avatar avatar-sm hide-lg" data-act="go" data-route="profile" aria-label="Profile">${esc(initials(S.me.user.name))}</button>` : ''}</div>
+      ${CraveHero({ heading: cfg.home.title, compact: true, cta: `
+        <div class="cb-hero-actions">
+          <button class="btn btn-primary btn-lg ee-pill" data-act="go" data-route="cafes">${Ico(I.store, 20)}Browse cafés →</button>
+          ${campusOpen() ? LocLine() : `<span class="t-sm t-strong">${esc(browseCampus().name)}</span>`}
+        </div>` })}
+      ${campusOpen() ? CravingStrip(heroPlates()) : ''}
     </div>
 
     <div class="pad stack g5 enter">
@@ -1436,7 +1478,7 @@ function ScrCafes() {
     <div class="pad enter">
       <header class="ec-hero">
         <div class="ec-hero-copy">
-          <div class="ec-hero-kicker">${Ico(I.pin, 14)}${esc(campus?.name || 'Campus')}</div>
+          <div class="ec-hero-kicker">${Ico(I.pin, 14)}${esc(chosenBrand()?.shortLabel || campus?.name || 'Campus')}</div>
           <h1 class="ec-hero-title">Campus cafés</h1>
           <p class="ec-hero-sub">${S.fulfilment === 'pickup' ? 'Order ahead and pick up from the counter.' : 'Order from any café on campus. A fellow student brings it to your spot.'}</p>
         </div>
@@ -3508,6 +3550,7 @@ function render(fresh = false) {
   if (document.body?.style) document.body.style.overflow = S.sheet ? 'hidden' : '';
   /* Maps are drawn once the markup they attach to is on the page. */
   paintMaps();
+  syncFoodShuffle();
   if (S.route === 'menu') filterMenuDOM();
   /* If this render put an active delivery on screen, the partner's position
      goes to the server while they carry it - and stops as soon as it is not
