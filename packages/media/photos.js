@@ -58,6 +58,28 @@ export function cafePhoto(slug, slot = 16 / 9) {
   };
 }
 
+/* ---------- hero food photos ------------------------------------------------
+   Larger copies (1024 px, from Flickr's own "large" size) of the SAME openly
+   licensed dish photos listed in DISH_CREDITS below, for the home hero where
+   the 192 px menu tiles would be blurry. Same source, creator and licence;
+   re-encoded to WebP, no EXIF. Vegetarian only. */
+const HERO = [
+  ['sandwich-grilled-cheese', 'Cheese Garlic Sandwich', '50% 60%'],
+  ['fries-cheese', 'Cheese Fries', '50% 55%'],
+  ['pasta-corn', 'Cheese Corn Pasta', '50% 55%'],
+  ['wrap-paneer', 'Paneer Wrap', '50% 55%'],
+  ['sandwich-veg-grilled', 'Veg Grilled Sandwich', '50% 50%'],
+  ['fries', 'Classic Fries', '50% 50%'],
+];
+export function heroPhotos() {
+  return HERO.map(([key, name, position]) => ({
+    key, name, position, alt: DISH_PHOTOS[key]?.alt || name,
+    src: asset(`hero/${key}-1024.webp`),
+    srcset: `${asset(`hero/${key}-480.webp`)} 480w, ${asset(`hero/${key}-1024.webp`)} 1024w`,
+    thumb: asset(`hero/${key}-480.webp`),
+  }));
+}
+
 /* ---------- dishes -------------------------------------------------------- */
 const norm = (s) => String(s || '').toLowerCase().replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, ' ').trim();
 
