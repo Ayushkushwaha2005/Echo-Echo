@@ -14,8 +14,11 @@
 /* At once: every photo on a screenful, but only a few of those further off. */
 export const MAX_ON_SCREEN = 12;
 export const MAX_AHEAD = 6;
-/* A request that has gone quiet stops holding a place in the queue. */
-export const SLOW_MS = 6000;
+/* Photos asked for and not one byte in for this long: the connection has frozen.
+   Over HTTP/2 every photo shares it, so all of them would wait until the browser
+   notices (10-20 s). They are asked for again on another connection instead.
+   A slow network still brings bytes, so it is never mistaken for a frozen one. */
+export const QUIET_MS = 4000;
 /* Off-screen photos wait for the scroll to pause this long. */
 const SETTLE_MS = 120;
 /* A failed photo is asked for again after 1.5, 3, 6, 12 and 24 s; then its
@@ -41,58 +44,93 @@ export function nextPhotos(tiles, height, busy = 0, scrolling = false) {
     .map((t) => t.src);
 }
 
+/* The file of a srcset a browser would pick: the smallest that fills the frame.
+   Picked here so that what is fetched is exactly what is then drawn. */
+export function pickFile(srcset, sizes, { density = 1, matches = () => false } = {}) {
+  const frame = (sizes || '').split(',').map((s) => s.trim().match(/^(\(.*\))?\s*(\d+)px$/))
+    .find((m) => m && (!m[1] || matches(m[1])));
+  const all = (srcset || '').split(',').map((c) => c.trim().split(/\s+/))
+    .map(([url, w]) => ({ url, w: parseInt(w, 10) })).sort((a, b) => a.w - b.w);
+  const need = frame ? frame[2] * density : Infinity;
+  return (all.find((f) => f.w >= need) || all[all.length - 1]).url;
+}
+
 export function startPhotoLoader(root) {
   if (!root || typeof MutationObserver !== 'function') return;
   const near = new Set();       /* tiles within a few screens of the viewport */
-  const active = new Map();     /* src -> { img, slow } being fetched */
+  const active = new Map();     /* src -> the AbortController of its download */
   const tries = new Map();
   const resting = new Set();    /* failed, waiting to be tried again */
   let queued = false;
   let scrolling = false;
   let settle = 0;
+  let spare = false;            /* fetching on the second connection */
+  let quiet = QUIET_MS;
+  let watch = 0;
 
-  const show = (el) => {
-    el.removeAttribute('loading');
-    if (el.dataset.sizes) el.sizes = el.dataset.sizes;
-    if (el.dataset.srcset) el.srcset = el.dataset.srcset;
-    el.src = el.dataset.photo;
+  /* Restarted by every byte that arrives. */
+  const listen = () => {
+    clearTimeout(watch);
+    watch = active.size ? setTimeout(() => {
+      [...active.keys()].forEach(stop);
+      spare = !spare;
+      quiet *= 2;
+      pump();
+    }, quiet) : 0;
+  };
+  const heard = () => { quiet = QUIET_MS; listen(); };
+
+  const show = (el, file) => {
+    el.src = file;
     delete el.dataset.photo;
     near.delete(el);
     io?.unobserve(el);
   };
   const tilesOf = (src) => [...root.querySelectorAll('img[data-photo]')].filter((el) => el.dataset.photo === src);
 
+  const fileOf = (el) => (el.dataset.srcset
+    ? pickFile(el.dataset.srcset, el.dataset.sizes, { density: window.devicePixelRatio || 1, matches: (q) => window.matchMedia(q).matches })
+    : el.dataset.photo);
+
   const stop = (src) => {
-    const a = active.get(src);
-    if (!a) return;
+    const ctl = active.get(src);
     active.delete(src);
-    clearTimeout(a.timer);
-    a.img.onload = a.img.onerror = null;
-    a.img.srcset = ''; a.img.removeAttribute('src');
+    ctl?.abort();
   };
 
-  const fetchPhoto = (src, el) => {
-    const img = new Image();
-    const a = { img, slow: false, timer: setTimeout(() => { a.slow = true; pump(); }, SLOW_MS) };
-    active.set(src, a);
-    const end = () => { active.delete(src); clearTimeout(a.timer); };
-    img.onload = () => {
-      end(); loaded.set(src, img);
-      tilesOf(src).forEach(show);
-      pump();
-    };
-    img.onerror = () => {
-      end();
+  const fetchPhoto = async (src, el) => {
+    const ctl = new AbortController();
+    const file = fileOf(el);
+    active.set(src, ctl);
+    if (active.size === 1) listen();
+    let img = null;
+    try {
+      /* Without cookies a request travels on a connection of its own: the spare. */
+      const r = await fetch(file, { credentials: spare ? 'omit' : 'same-origin', signal: ctl.signal });
+      if (!r.ok) throw new Error(String(r.status));
+      for (const body = r.body.getReader(); ;) {
+        const { done } = await body.read();
+        if (active.get(src) !== ctl) return;
+        heard();
+        if (done) break;
+      }
+      /* It is in the browser's cache now; the image is read from there. */
+      img = new Image();
+      await new Promise((ok, no) => { img.onload = ok; img.onerror = no; img.src = file; });
+    } catch { img = null; }
+    if (active.get(src) !== ctl) return;
+    active.delete(src);
+    listen();
+    if (img) {
+      loaded.set(src, img);
+      tilesOf(src).forEach((t) => show(t, file));
+    } else {
       const n = (tries.get(src) || 0) + 1;
       tries.set(src, n);
       resting.add(src);
       if (n < TRIES) setTimeout(() => { resting.delete(src); pump(); }, RETRY_MS * 2 ** (n - 1));
-      pump();
-    };
-    img.decoding = 'async';
-    if (el.dataset.sizes) img.sizes = el.dataset.sizes;
-    /* One or the other: Safari starts a download for each as it is set. */
-    if (el.dataset.srcset) img.srcset = el.dataset.srcset; else img.src = src;
+    }
+    pump();
   };
 
   const run = () => {
@@ -101,7 +139,7 @@ export function startPhotoLoader(root) {
     for (const el of near) {
       if (!el.isConnected || !el.dataset.photo) { near.delete(el); continue; }
       const src = el.dataset.photo;
-      if (loaded.has(src)) { show(el); continue; }
+      if (loaded.has(src)) { show(el, fileOf(el)); continue; }
       if (resting.has(src)) continue;
       const r = el.getBoundingClientRect();
       tiles.push({ src, el, top: r.top, bottom: r.bottom });
@@ -113,7 +151,7 @@ export function startPhotoLoader(root) {
     if (tiles.some((t) => onScreen(t) && !active.has(t.src))) {
       for (const src of [...active.keys()]) if (!tiles.some((t) => t.src === src && onScreen(t))) stop(src);
     }
-    const busy = [...active.values()].filter((a) => !a.slow).length;
+    const busy = active.size;
     const waiting = tiles.filter((t) => !active.has(t.src));
     for (const src of nextPhotos(waiting, height, busy, scrolling)) {
       fetchPhoto(src, waiting.find((t) => t.src === src).el);
@@ -137,7 +175,7 @@ export function startPhotoLoader(root) {
   const adopt = (node) => {
     if (node.nodeType !== 1) return;
     const found = node.matches('img[data-photo]') ? [node] : node.querySelectorAll('img[data-photo]');
-    for (const el of found) { if (io) io.observe(el); else show(el); }
+    for (const el of found) { if (io) io.observe(el); else show(el, fileOf(el)); }
   };
   new MutationObserver((list) => {
     for (const m of list) {
