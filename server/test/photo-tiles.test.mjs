@@ -14,9 +14,9 @@
    ========================================================================== */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { cafePhoto, dishPhoto } from '../../packages/media/photos.js';
+import { cafePhoto, dishPhoto, REPLACED_UPLOADS } from '../../packages/media/photos.js';
 import { CafPhoto, DishTile, dishImage, hasCafPhoto, onImageError, failedImg } from '../../packages/ui/photo-tiles.js';
-import { LIVE_MENU } from './fixtures/live-menu.mjs';
+import { LIVE_MENU_BY_CAFE } from './fixtures/live-menu.mjs';
 
 const CAFES = {
   tulips: { slug: 'tulips', heroBg: 'var(--ok-bg)', markBg: 'var(--open-500)', mark: 'T' },
@@ -76,10 +76,13 @@ test('a café with no photograph draws only its mark', () => {
 });
 
 test('every live dish renders its mapped photo, with the monogram beneath', () => {
-  for (const [name] of LIVE_MENU) {
-    const html = DishTile({ name }, assetUrl);
+  for (const [cafe, name] of LIVE_MENU_BY_CAFE) {
+    const html = DishTile({ name }, assetUrl, { cafe });
     assert.match(html, /^<div class="item-thumb has-photo">/, `${name}: no photo tile`);
-    assert.deepEqual(imgSrcs(html), [dishPhoto(name).src], `${name}: wrong photo`);
+    assert.deepEqual(imgSrcs(html), [dishPhoto(name, cafe).src], `${name}: wrong photo`);
+    assert.ok(html.includes(`/menu/${cafe}/`), `${name}: not ${cafe}'s own picture`);
+    assert.ok(html.includes(`srcset="${dishPhoto(name, cafe).srcset}"`) && html.includes('sizes="'), `${name}: responsive`);
+    assert.ok(html.includes('loading="lazy"'), `${name}: lazy`);
     assert.match(html, /alt="Illustrative photo: /, `${name}: marked illustrative`);
     assert.match(html, /<span class="dish-mono" aria-hidden="true">[A-Z0-9]{1,2}<\/span>/, `${name}: monogram`);
     assert.ok(html.includes('data-fallback'), `${name}: no fallback hook`);
@@ -90,6 +93,13 @@ test('a photo the counter uploaded wins over the stock photo', () => {
   const m = { name: 'Cold Coffee', photo_asset: 'a1b2' };
   assert.deepEqual(dishImage(m, assetUrl), { src: '/api/assets/a1b2', alt: 'Cold Coffee', illustrative: false });
   assert.deepEqual(imgSrcs(DishTile(m, assetUrl)), ['/api/assets/a1b2']);
+});
+
+test('the uploads the new pictures replace no longer show; a newer upload does', () => {
+  const [old] = REPLACED_UPLOADS;
+  const own = dishPhoto('Blue Lagoon Slush', 'tulips').src;
+  assert.equal(dishImage({ name: 'Blue Lagoon Slush', photo_asset: old }, assetUrl, 'tulips').src, own);
+  assert.equal(dishImage({ name: 'Blue Lagoon Slush', photo_asset: 'newer' }, assetUrl, 'tulips').src, '/api/assets/newer');
 });
 
 test('a dish photo that fails to load falls back to the monogram, card intact', () => {

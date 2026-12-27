@@ -860,8 +860,8 @@ async function paintMenu() {
     if (!d.items.length) return EmptyState('No items yet.', 'Add the first dish for this cafeteria.');
     return `<div class="stack">${d.items.map((i) => `
       <div class="item ${i.active ? '' : 'faint'}">
-        <div class="item-thumbwrap">${DishTile(i, quad.assetUrl)}
-          ${!i.photo_asset && dishImage(i, quad.assetUrl) ? '<span class="thumb-note">illustrative</span>' : ''}</div>
+        <div class="item-thumbwrap">${DishTile(i, quad.assetUrl, { cafe: d.vendor?.slug, sizes: '64px' })}
+          ${dishImage(i, quad.assetUrl, d.vendor?.slug)?.illustrative ? '<span class="thumb-note">illustrative</span>' : ''}</div>
         <div class="grow">
           <b>${esc(i.name)}</b>
           <div class="t-xs faint">${esc(i.category || 'Uncategorised')} ·
@@ -1851,7 +1851,7 @@ async function scrOrderDetail() {
           <table class="od-items">
             <thead><tr><th>Items summary</th><th>QTY</th><th class="num">Price</th><th class="num">Total Price</th></tr></thead>
             <tbody>${o.items.map((i) => `<tr>
-              <td><span class="od-item">${odDishThumb(i)}${esc(i.name_snapshot)}</span></td>
+              <td><span class="od-item">${odDishThumb(i, ord.vendor_name)}${esc(i.name_snapshot)}</span></td>
               <td>× ${i.qty}</td><td class="num">${rupees(i.unit_paise_snapshot)}</td><td class="num">${rupees(i.line_paise)}</td></tr>`).join('')}</tbody>
           </table>
         </section>
@@ -5041,9 +5041,9 @@ document.addEventListener('error', onImageError, true);
 
 /* The dish's photo on the order page: the matched photograph by name (an
    order line keeps the name it was sold under), else its initials. */
-function odDishThumb(i) {
-  const ph = dishImage({ name: i.name_snapshot, photo_asset: null }, quad.assetUrl);
-  return ph ? `<img class="od-thumb" src="${esc(ph.src)}" alt="" width="36" height="36" loading="lazy" decoding="async" data-fallback>`
+function odDishThumb(i, cafe) {
+  const ph = dishImage({ name: i.name_snapshot, photo_asset: null }, quad.assetUrl, cafe);
+  return ph ? `<img class="od-thumb" src="${esc(ph.thumb)}" alt="" width="36" height="36" loading="lazy" decoding="async" data-fallback>`
     : Avatar(i.name_snapshot, 36);
 }
 
