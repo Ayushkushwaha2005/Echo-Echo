@@ -23,6 +23,7 @@ import { esc, VegMark, StatusPill, I as KIT, toggleTheme, restoreTheme } from '.
 import { campusOption } from '../../packages/ui/campus-option.js';
 import { logo, mark, lockup } from '../../brand/logo.js';
 import { dishPhoto, heroPhotos, heroFood, craveThumbs, cafeStorefront } from '../../packages/media/photos.js';
+import { startPhotoLoader } from '../../packages/ui/photo-loader.js';
 import { onImageError, dishImage as dishImageFor, DishTile as DishTileFor, CafPhoto, hasCafPhoto } from '../../packages/ui/photo-tiles.js';
 import { mapPointChosen, mapPointAnswered, gpsPointPlaced, spotFromPick, destinationChosen, pickerCta } from '../../packages/ui/picker-state.js';
 import { deniedHelp } from '../../packages/data/geofix.js';
@@ -469,9 +470,10 @@ function cafVM(v) {
 /* Café and dish photo frames (packages/ui/photo-tiles.js). A photo that
    fails to load is dropped and its fallback mark or monogram shows. */
 document.addEventListener('error', onImageError, true);
+startPhotoLoader(document.body);
 const assetUrl = (id) => quad.assetUrl(id);
 const dishImage = (m, cafe) => dishImageFor(m, assetUrl, cafe);
-const DishTile = (i, cafe, sizes) => DishTileFor(i, assetUrl, { cafe, sizes });
+const DishTile = (i, cafe, sizes) => DishTileFor(i, assetUrl, { cafe, sizes, defer: true });
 
 /* The seed menus have no categories, and categories cannot be created over
    the API, so sections are derived from each dish's own tags. Display only. */

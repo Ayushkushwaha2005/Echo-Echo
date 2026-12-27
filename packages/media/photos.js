@@ -25,6 +25,8 @@
    fell back to the café monogram or an empty tile. Elsewhere (Node, the tests)
    URLs resolve against this module, so they work in the source tree too.
    ========================================================================== */
+import { PREVIEWS } from './previews.js';
+
 const PAGE = typeof location !== 'undefined' && /^https?:$/.test(location.protocol);
 const asset = (name) => (PAGE ? `${location.origin}/media/${name}` : new URL(`./${name}`, import.meta.url).href);
 
@@ -288,6 +290,7 @@ export function dishPhoto(name, cafe) {
     const p = MENU_PHOTOS[own.cafe][own.key];
     const file = (w) => asset(`menu/${own.cafe}/${own.key}-${w}.webp`);
     return { key: `${own.cafe}/${own.key}`, src: file(640), thumb: file(320), alt: p.alt, position: p.position || null,
+             preview: `data:image/webp;base64,${PREVIEWS[own.cafe][own.key]}`,
              srcset: MENU_WIDTHS.map((w) => `${file(w)} ${w}w`).join(', ') };
   }
   const key = dishPhotoKey(name);
