@@ -42,6 +42,17 @@ const CAFES = {
   },
 };
 
+/* Café list cards and each café's own page header: the storefront picture, cut from the
+   owner-supplied "UPES Campus Cafés and Storefronts.png" (27 Dec 2026). */
+const STOREFRONTS = {
+  'chai-garam': { file: 'cafes/chai-garam-storefront.webp', width: 753, height: 309, position: '50% 50%', headerPosition: '46% 18%', alt: 'The Chai Garam storefront with its lit sign, hanging lamps and a chalkboard' },
+  tulips: { file: 'cafes/tulips-storefront.webp', width: 755, height: 309, position: '50% 50%', headerPosition: '50% 0%', alt: 'The Tulips café with its tulip sign, glass front and red umbrellas' },
+};
+export function cafeStorefront(slug) {
+  const s = STOREFRONTS[slug];
+  return s ? { src: asset(s.file), width: s.width, height: s.height, position: s.position, headerPosition: s.headerPosition, alt: s.alt } : null;
+}
+
 /* What a café card or header needs to draw the photo, or null. `slot` is the
    frame's aspect ratio (width / height): a photo wider than its frame is
    cropped at the sides, so the browser needs a proportionally wider file,
@@ -56,6 +67,46 @@ export function cafePhoto(slug, slot = 16 / 9) {
     width: c.width, height: c.height, position: c.position, alt: c.alt,
     scale: Math.max(1, (c.width / c.height) / slot),
   };
+}
+
+/* ---------- hero food photos ------------------------------------------------
+   Larger copies (1024 px, from Flickr's own "large" size) of the SAME openly
+   licensed dish photos listed in DISH_CREDITS below, for the home hero where
+   the 192 px menu tiles would be blurry. Same source, creator and licence;
+   re-encoded to WebP, no EXIF. Vegetarian only. */
+const HERO = [
+  ['sandwich-grilled-cheese', 'Cheese Garlic Sandwich', '50% 60%'],
+  ['fries-cheese', 'Cheese Fries', '50% 55%'],
+  ['pasta-corn', 'Cheese Corn Pasta', '50% 55%'],
+  ['wrap-paneer', 'Paneer Wrap', '50% 55%'],
+  ['sandwich-veg-grilled', 'Veg Grilled Sandwich', '50% 50%'],
+  ['fries', 'Classic Fries', '50% 50%'],
+];
+/* The hero's food: the grilled sandwich and iced coffee cut out of the
+   owner's approved reference design ("Echo Echo Campus Café App.png",
+   27 Dec 2026), background removed so it stands in front of the campus. */
+export function heroFood() {
+  return {
+    src: asset('hero/reference-food.webp'),
+    srcset: `${asset('hero/reference-food-600.webp')} 598w, ${asset('hero/reference-food.webp')} 1196w`,
+    alt: 'A grilled cheese sandwich on a plate beside an iced coffee, on a café table',
+    position: '50% 100%',
+  };
+}
+
+/* The three craving thumbnails, cut from the same approved reference. */
+export function craveThumbs() {
+  return [['thumb-sandwich', 'Grilled cheese sandwich'], ['thumb-fries', 'Loaded masala fries'], ['thumb-iced-coffee', 'Iced coffee']]
+    .map(([f, name]) => ({ name, alt: name, src: asset(`hero/${f}.webp`), thumb: asset(`hero/${f}.webp`) }));
+}
+
+export function heroPhotos() {
+  return HERO.map(([key, name, position]) => ({
+    key, name, position, alt: DISH_PHOTOS[key]?.alt || name,
+    src: asset(`hero/${key}-1024.webp`),
+    srcset: `${asset(`hero/${key}-480.webp`)} 480w, ${asset(`hero/${key}-1024.webp`)} 1024w`,
+    thumb: asset(`hero/${key}-480.webp`),
+  }));
 }
 
 /* ---------- dishes -------------------------------------------------------- */

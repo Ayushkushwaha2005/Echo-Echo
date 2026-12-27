@@ -1,0 +1,531 @@
+/* ==========================================================================
+   ECHO ECHO — CAMPUS CAFÉ APP (approved reference, light mode, Dec 2026)
+
+   Recreates "Echo Echo Campus Café App.png": header card, home hero with
+   the food photograph along its bottom, craving thumbnails, benefits strip,
+   earn band, floating five-tab bar, and the Campus cafés page.
+   Loaded by web/index.html LAST. Presentation only.
+
+     Olive Pistachio  #71852B  buttons, key interactions, "Sorted."
+     Deep Aubergine   #35133F  all type, earn band
+     Dusty Lilac      #DCC5E3  campus chip
+     Warm Porcelain   #FDF8F3  page and cards
+     Pale Pistachio   #E8EAC9  active tab, benefits strip, active filter
+
+   Palette tokens sit on plain :root, so the dark blocks in tokens.css win
+   on specificity and dark mode keeps its own palette. Raw-colour component
+   rules are undone for dark at the end of this file.
+   ========================================================================== */
+
+:root {
+  --cb-olive: #71852B;
+  --cb-olive-d: #56681F;
+  --cb-aubergine: #35133F;
+  --cb-lilac: #DCC5E3;
+  --cb-porcelain: #FDF8F3;
+  --cb-pistachio: #E8EAC9;
+  --cb-card: #FFFCF9;
+  --cb-line: rgba(53, 19, 63, .09);
+  --cb-shadow: 0 1px 2px rgba(53, 19, 63, .05), 0 8px 22px -10px rgba(53, 19, 63, .18);
+  --cb-btn: linear-gradient(180deg, #7B9031 0%, #64771F 100%);
+  --cb-btn-shadow: 0 1px 0 rgba(255, 255, 255, .25) inset, 0 6px 14px -6px rgba(70, 85, 26, .6);
+
+  --bg: var(--cb-porcelain);
+  --bg-sunken: #F6EFE8;
+  --surface: var(--cb-card);
+  --surface-2: var(--cb-card);
+  --surface-blush: var(--cb-lilac);
+  --text: var(--cb-aubergine);
+  --text-2: var(--cb-aubergine);
+  --text-muted: #5E4A66;
+  --text-faint: #85738C;
+  --text-on-rose: #FFFFFF;
+  --line: #EFE5E3;
+  --line-strong: #E2D6D6;
+  --accent: var(--cb-olive);
+  --accent-hover: var(--cb-olive-d);
+  --accent-soft: var(--cb-pistachio);
+  --accent-faint: #F3F4E4;
+  --accent-text: var(--cb-olive-d);
+  --accent-ring: rgba(113, 133, 43, .35);
+  --accent-grad: var(--cb-btn);
+  --coral-grad: linear-gradient(90deg, var(--cb-olive-d), var(--cb-olive-d));
+  --shadow-accent: var(--cb-btn-shadow);
+  --amb-base: var(--cb-porcelain);
+  --amb-1: transparent;
+  --amb-2: transparent;
+  --amb-3: transparent;
+  --glass-line: var(--cb-line);
+}
+body { background: var(--cb-porcelain); }
+
+/* ---------- header card --------------------------------------------------- */
+.site .site-head, .site .site-head.lg-on, .site .site-head:not(.lg-on) {
+  background: var(--cb-card) !important; border: 0 !important; border-radius: 0 0 22px 22px !important;
+  box-shadow: 0 6px 18px -8px rgba(53, 19, 63, .22) !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+}
+.site-head-in { gap: 14px; height: 64px; padding: 0 14px; }
+.site-menu { width: 40px; height: 44px; display: grid; place-items: center; color: var(--cb-aubergine); margin-right: -4px; }
+.site-brand .brand-lockup, .site-brand .brand-logo { max-height: 46px; width: auto; }
+.site-actions { gap: 10px; }
+.site-signin.btn { min-height: 44px; padding: 0 22px; border-radius: 14px; font-size: 1rem; font-weight: 700;
+  background: var(--cb-btn); color: #fff; box-shadow: var(--cb-btn-shadow); }
+@media (min-width: 1024px) {
+  .site-head-in { height: 76px; padding: 0 24px; }
+  .site-brand .brand-lockup, .site-brand .brand-logo { max-height: 56px; }
+  .site-nav button[aria-current="page"] { color: var(--cb-olive-d); border-bottom-color: var(--cb-olive); }
+}
+
+/* ---------- home hero ------------------------------------------------------ */
+.cb-wrap { padding-top: 14px; }
+.rh-hero {
+  position: relative; isolation: isolate; overflow: hidden;
+  display: flex; flex-direction: column;
+  margin: 0 calc(-1 * var(--s-4, 16px));
+  background: var(--cb-porcelain);
+}
+.rh-backdrop { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; }
+.rh-hero.has-backdrop::before {
+  content: ''; position: absolute; inset: 0; z-index: -1;
+  background: linear-gradient(90deg, rgba(253, 248, 243, .96) 0%, rgba(253, 248, 243, .82) 55%, rgba(253, 248, 243, .2) 100%);
+}
+.rh-copy { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: flex-start; padding: 4px 22px 0; }
+.cb-chip {
+  display: inline-flex; align-items: center; gap: 8px; padding: 8px 18px 8px 14px; border-radius: 999px;
+  background: var(--cb-lilac); color: var(--cb-aubergine); font-weight: 800; font-size: .98rem; letter-spacing: -.01em;
+  box-shadow: 0 2px 6px -3px rgba(53, 19, 63, .25);
+}
+.cb-chip .ico { color: var(--cb-aubergine); }
+.rh-title {
+  margin: 18px 0 0; font-family: var(--font-display); font-weight: 800; color: var(--cb-aubergine);
+  font-size: clamp(2rem, 8.6vw, 3.6rem); line-height: 1.04; letter-spacing: -0.03em;
+}
+.rh-sorted { position: relative; color: var(--cb-olive); font-style: italic; white-space: nowrap;
+  text-decoration: underline; text-decoration-thickness: .07em; text-underline-offset: .12em;
+  -webkit-text-fill-color: currentColor; background: none; }
+.rh-sparks { position: absolute; right: -0.95em; top: -0.62em; width: .78em; height: .66em; color: var(--cb-aubergine); }
+.rh-lede { margin: 14px 0 0; max-width: 24ch; color: var(--cb-aubergine); font-size: 1.12rem; line-height: 1.36; font-weight: 500; }
+.rh-cta {
+  margin-top: 20px; display: inline-flex; align-items: center; gap: 14px; min-height: 56px; padding: 0 24px 0 22px;
+  border-radius: 14px; background: var(--cb-btn); color: #fff; font-weight: 800; font-size: 1.12rem; box-shadow: var(--cb-btn-shadow);
+}
+.rh-cta .ico { color: #fff; }
+.rh-cta-arrow { font-size: 1.3rem; margin-left: 6px; }
+.rh-spot { margin-top: 12px; }
+.rh-food { position: relative; z-index: 1; margin-top: clamp(-96px, -17vw, -56px); pointer-events: none; }
+.rh-copy { pointer-events: none; }
+.rh-copy > * { pointer-events: auto; }
+.fs { position: relative; width: 100%; aspect-ratio: 598 / 310; overflow: hidden; }
+.fs-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .9s ease; }
+.fs-img.is-on { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .fs-img { transition: none; } }
+
+/* ---------- craving thumbnails ------------------------------------------- */
+.crave { margin-top: 20px; }
+.crave-h { display: flex; align-items: center; gap: 12px; margin: 0 0 14px; font-size: clamp(1.08rem, 4.7vw, 1.34rem); white-space: nowrap; font-weight: 800; letter-spacing: -.02em; color: var(--cb-aubergine); }
+.crave-h::before { content: ''; width: 5px; height: 1.05em; border-radius: 3px; background: var(--cb-olive); }
+.crave-row { display: flex; align-items: center; gap: 12px; }
+.crave-thumbs { flex: 1; min-width: 0; display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; padding: 3px; }
+.crave-thumbs::-webkit-scrollbar { display: none; }
+.crave-thumb {
+  flex: 0 0 calc((100% - 24px) / 3); aspect-ratio: 3 / 2; border-radius: 14px; overflow: hidden; padding: 0;
+  scroll-snap-align: start; border: 3px solid transparent; background: var(--bg-sunken); cursor: pointer;
+  box-shadow: 0 4px 10px -6px rgba(53, 19, 63, .35);
+}
+.crave-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.crave-thumb[aria-current="true"] { border-color: var(--cb-olive); }
+.crave-arrow {
+  flex: 0 0 auto; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; cursor: pointer;
+  background: var(--cb-card); color: var(--cb-aubergine); border: 1px solid var(--cb-line); box-shadow: 0 4px 10px -4px rgba(53, 19, 63, .3);
+}
+
+/* ---------- benefits ------------------------------------------------------- */
+.cb-features {
+  list-style: none; margin: 20px 0 0; padding: 14px 4px; display: grid; grid-template-columns: repeat(4, 1fr);
+  border-radius: 16px; background: var(--cb-pistachio); color: var(--cb-aubergine);
+}
+.cb-features li { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; padding: 2px 4px;
+  font-weight: 800; font-size: .95rem; line-height: 1.18; letter-spacing: -.01em; }
+.cb-features li + li { border-left: 1.5px solid rgba(53, 19, 63, .12); }
+.cb-features .ico { color: var(--cb-olive); }
+
+/* ---------- earn band ------------------------------------------------------ */
+.site .ee-band.cb-earn {
+  display: flex; align-items: center; gap: 18px; width: 100%; margin-top: 20px; text-align: left;
+  padding: 18px 18px 18px 22px; border-radius: 16px; border: 0; background: var(--cb-aubergine); color: #fff;
+  box-shadow: 0 10px 24px -14px rgba(53, 19, 63, .7);
+}
+.cb-earn-ico { flex: 0 0 auto; width: 64px; padding-right: 18px; border-right: 1.5px solid rgba(255, 255, 255, .28); color: #fff; }
+.cb-earn-ico svg { width: 46px; height: 40px; display: block; }
+.cb-earn-copy { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+.cb-earn-h { font-size: 1.22rem; font-weight: 800; letter-spacing: -.015em; line-height: 1.2; }
+.cb-earn-p { font-size: .95rem; line-height: 1.35; opacity: .92; }
+.cb-earn-go { flex: 0 0 auto; width: 50px; height: 46px; border-radius: 12px; display: grid; place-items: center;
+  background: var(--cb-btn); color: #fff; font-size: 1.4rem; font-weight: 700; box-shadow: var(--cb-btn-shadow); }
+
+/* ---------- bottom tab bar ------------------------------------------------- */
+@media (max-width: 1023.98px) {
+  .site .bottomnav, html.lg-compact .site .bottomnav {
+    left: 12px !important; right: 12px !important; bottom: calc(10px + env(safe-area-inset-bottom)) !important;
+    height: 78px !important; padding: 0 8px !important; gap: 4px !important; border-radius: 26px !important;
+    background: var(--cb-card) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+    box-shadow: 0 10px 28px -10px rgba(53, 19, 63, .3), 0 0 0 1px var(--cb-line) !important;
+  }
+  .site .navbtn, html.lg-compact .site .navbtn {
+    height: 64px !important; padding: 0 2px !important; gap: 4px !important; border-radius: 18px; color: var(--cb-aubergine);
+  }
+  .site .navbtn span, html.lg-compact .site .navbtn span { opacity: 1 !important; max-height: none !important; font-size: .95rem; font-weight: 500; }
+  .site .navbtn svg { width: 27px; height: 27px; }
+  .site .navbtn[aria-current="page"] { color: #4F5F1C; background: var(--cb-pistachio); }
+  .site .navbtn[aria-current="page"] span { font-weight: 800; }
+  .site .bottomnav .lg-bubble { display: none !important; }
+  .site .site-foot { padding-bottom: calc(110px + env(safe-area-inset-bottom)); }
+}
+
+/* ---------- Campus cafés ------------------------------------------------------ */
+.ec-hero {
+  position: relative; isolation: isolate; overflow: hidden; border: 0 !important; box-shadow: none !important;
+  background: var(--cb-porcelain) !important; padding: 18px 4px 6px !important; border-radius: 0 !important;
+}
+.ec-hero::after { display: none !important; }
+.ec-hero.has-backdrop { padding: 18px 16px 16px !important; border-radius: 18px !important; }
+.ec-hero .rh-backdrop { z-index: -2; }
+.ec-hero.has-backdrop::before { content: ''; position: absolute; inset: 0; z-index: -1;
+  background: linear-gradient(90deg, rgba(253, 248, 243, .95) 0%, rgba(253, 248, 243, .7) 60%, rgba(253, 248, 243, .25) 100%); }
+.ec-hero-kicker {
+  align-self: flex-start; display: inline-flex; align-items: center; gap: 8px; padding: 8px 18px 8px 14px; border-radius: 999px;
+  background: var(--cb-lilac) !important; color: var(--cb-aubergine) !important; font-weight: 800; font-size: .98rem; letter-spacing: -.01em;
+  text-transform: none !important; border: 0 !important;
+}
+.ec-hero-title { color: var(--cb-aubergine); font-size: clamp(2.2rem, 9vw, 3.4rem); font-weight: 800; letter-spacing: -.03em; margin-top: 6px; }
+.ec-hero-sub { color: var(--cb-aubergine); font-size: 1.1rem; line-height: 1.38; max-width: 34ch; }
+.ec-stats { display: grid !important; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 16px; }
+.ec-stat {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 12px 14px 12px !important;
+  border-radius: 16px !important; background: rgba(255, 252, 249, .92) !important; border: 1px solid var(--cb-line) !important;
+  box-shadow: var(--cb-shadow) !important;
+}
+.ec-stat-ico { height: 28px; display: flex; align-items: center; color: var(--cb-olive); }
+.ec-dot { width: 18px; height: 18px; border-radius: 50%; background: var(--cb-olive); display: block; }
+.ec-stat-v { font-size: 1.55rem !important; font-weight: 800; color: var(--cb-aubergine); line-height: 1.1; }
+.ec-stat-l { font-size: 1rem !important; color: var(--cb-aubergine) !important; font-weight: 500 !important; }
+
+.ec-toolbar { display: block !important; }
+.ec-seg {
+  display: grid !important; grid-template-columns: 1fr 1fr; width: 100%; padding: 4px !important; gap: 0 !important;
+  border-radius: 16px !important; background: var(--cb-card) !important; border: 1px solid var(--cb-line) !important;
+  box-shadow: var(--cb-shadow);
+}
+.ec-seg button { min-height: 46px; border-radius: 13px !important; font-size: 1.08rem !important; font-weight: 800 !important;
+  color: var(--cb-aubergine) !important; background: transparent !important; box-shadow: none !important; justify-content: center; }
+.ec-seg button[aria-selected="true"] { background: var(--cb-pistachio) !important; }
+
+/* café cards */
+.ec-grid { gap: 18px !important; }
+.ec-card.cafcard {
+  border-radius: 18px !important; border: 1px solid var(--cb-line) !important; background: var(--cb-card) !important;
+  box-shadow: var(--cb-shadow) !important; overflow: hidden;
+}
+.ec-media { position: relative; aspect-ratio: 3 / 1; max-height: none !important; width: 100%; overflow: hidden; background: var(--bg-sunken); }
+.ec-media > .cafphoto { position: absolute; inset: 0; width: 100%; height: 100%; }
+.ec-media > .cafphoto img { object-fit: cover !important; }
+.ec-card.closed .ec-media img { filter: none; }
+.ec-status { top: 12px !important; left: 12px !important; padding: 6px 14px 6px 12px !important; border-radius: 999px !important;
+  background: rgba(255, 252, 249, .96) !important; color: var(--cb-olive-d) !important; font-weight: 800 !important; font-size: .92rem !important;
+  box-shadow: 0 2px 8px -3px rgba(0, 0, 0, .3); }
+.ec-status i { background: var(--cb-olive) !important; }
+.ec-status:not(.is-open):not(.is-checking) { color: #8A2F2F !important; }
+.ec-status:not(.is-open):not(.is-checking) i { background: #B84A4A !important; animation: none; }
+.ec-body { position: relative; display: block !important; padding: 14px 16px 16px !important; }
+.ec-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.ec-kicker { display: none; }
+.ec-name { font-size: 1.5rem !important; font-weight: 800 !important; color: var(--cb-aubergine); letter-spacing: -.02em; }
+.ec-detail { color: var(--cb-aubergine) !important; font-weight: 700 !important; font-size: 1rem !important; }
+.ec-detail.is-open { color: var(--cb-olive-d) !important; }
+.ec-facts { display: flex !important; flex-direction: column; gap: 3px !important; margin-top: 6px !important; }
+.ec-fact { display: flex !important; align-items: center; gap: 10px !important; padding: 0 !important; background: none !important; border: 0 !important;
+  min-height: 0 !important; color: var(--cb-aubergine) !important; font-size: .98rem !important; font-weight: 500 !important; }
+.ec-fact .ico { color: var(--cb-aubergine) !important; }
+.ec-cta {
+  position: absolute; right: 16px; bottom: 16px; display: inline-flex !important; align-items: center; gap: 10px; margin: 0 !important; min-height: 46px; padding: 0 20px !important;
+  border-radius: 14px !important; background: var(--cb-btn) !important; color: #fff !important; font-weight: 800 !important; font-size: 1.05rem !important;
+  box-shadow: var(--cb-btn-shadow) !important;
+}
+.ec-cta .ec-arrow { width: auto !important; height: auto !important; background: none !important; color: #fff !important; border: 0 !important; font-size: 1.2rem; }
+
+/* How it works keeps its structure, in the palette */
+.ec-how { background: var(--cb-card) !important; border: 1px solid var(--cb-line) !important; box-shadow: var(--cb-shadow) !important; }
+.ec-step-ico { background: var(--cb-pistachio) !important; color: var(--cb-olive-d) !important; }
+.ec-how-kicker { color: var(--cb-olive-d) !important; }
+
+/* ---------- menu sheet ------------------------------------------------------- */
+.site-menu-sheet .menu-link { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 52px; padding: 0 14px;
+  border-radius: 14px; font-weight: 700; font-size: 1.05rem; color: var(--text); text-align: left; }
+.site-menu-sheet .menu-link[aria-current="page"] { background: var(--accent-soft); color: var(--accent-text); }
+
+/* ---------- larger screens ------------------------------------------------ */
+@media (min-width: 760px) and (max-width: 1023.98px) {
+  .rh-hero { margin: 0; border-radius: 24px; box-shadow: var(--cb-shadow); background: var(--cb-card); }
+  .rh-copy { padding: 32px 40px 0; }
+  .rh-food { margin-top: -120px; padding-left: 30%; }
+  .crave-thumb { flex-basis: 200px; }
+}
+@media (min-width: 1024px) {
+  .rh-hero { margin: 0; border-radius: 24px; display: grid; grid-template-columns: 1fr 1fr; align-items: stretch; min-height: 440px;
+    box-shadow: var(--cb-shadow); background: var(--cb-card); }
+  .rh-copy { justify-content: center; padding: 40px 0 40px 44px; }
+  .rh-lede { max-width: 30ch; }
+  .rh-food { margin: 0; display: flex; align-items: flex-end; }
+  .fs { width: 100%; height: auto; aspect-ratio: 598 / 310; }
+}
+@media (min-width: 760px) { .ec-hero { padding: 24px 4px 8px !important; } }
+@media (min-width: 1024px) {
+  .rh-title { font-size: 3.7rem; }
+  .crave-thumb { flex-basis: 200px; }
+  .cb-features { padding: 20px 8px; }
+  .cb-features li { flex-direction: row; justify-content: center; gap: 12px; text-align: left; }
+}
+
+/* ---------- small phones ---------------------------------------------------- */
+@media (max-width: 400px) {
+  .site-head-in { gap: 8px; padding: 0 10px; }
+  .site-brand .brand-lockup, .site-brand .brand-logo { max-height: 40px; }
+  .site-signin.btn { padding: 0 16px; }
+  .rh-copy { padding: 2px 18px 0; }
+  .rh-lede { font-size: 1.02rem; }
+  .crave-arrow { width: 36px; height: 36px; }
+  .crave-row { gap: 8px; }
+  .crave-thumbs { gap: 8px; }
+  .crave-thumb { flex-basis: calc((100% - 16px) / 3); }
+  .cb-features li { font-size: .84rem; }
+  .cb-earn-ico { width: 52px; padding-right: 12px; }
+  .cb-earn-ico svg { width: 38px; }
+  .site .ee-band.cb-earn { gap: 12px; padding: 16px 14px 16px 16px; }
+  .cb-earn-h { font-size: 1.08rem; }
+  .ec-stats { gap: 8px; }
+  .ec-stat { padding: 10px !important; }
+  .ec-stat-v { font-size: 1.3rem !important; }
+  .ec-stat-l { font-size: .9rem !important; }
+  .ec-cta { padding: 0 14px !important; font-size: .98rem !important; }
+  .ec-name { font-size: 1.35rem !important; }
+  .site .navbtn span { font-size: .82rem; }
+}
+
+/* ---------- dark mode keeps its own look ------------------------------------ */
+:root[data-theme="dark"] body { background: var(--bg); }
+:root[data-theme="dark"] :is(.site .site-head, .rh-hero, .ec-hero, .ec-stat, .ec-seg, .ec-card.cafcard, .crave-arrow) { background: var(--surface) !important; }
+:root[data-theme="dark"] .site .bottomnav { background: var(--surface) !important; }
+:root[data-theme="dark"] :is(.rh-title, .rh-lede, .crave-h, .ec-hero-title, .ec-hero-sub, .ec-stat-v, .ec-stat-l, .ec-name, .ec-detail, .ec-fact, .ec-fact .ico, .ec-seg button, .site .navbtn, .site-menu, .crave-arrow) { color: var(--text) !important; }
+:root[data-theme="dark"] :is(.cb-chip, .ec-hero-kicker) { background: var(--accent-soft) !important; color: var(--text) !important; }
+:root[data-theme="dark"] .cb-features { background: var(--surface); color: var(--text); }
+:root[data-theme="dark"] .rh-sparks { color: var(--text); }
+:root[data-theme="dark"] .site .navbtn[aria-current="page"], :root[data-theme="dark"] .ec-seg button[aria-selected="true"] { background: var(--accent-soft) !important; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) body { background: var(--bg); }
+  :root:not([data-theme="light"]) :is(.site .site-head, .rh-hero, .ec-hero, .ec-stat, .ec-seg, .ec-card.cafcard, .crave-arrow) { background: var(--surface) !important; }
+  :root:not([data-theme="light"]) .site .bottomnav { background: var(--surface) !important; }
+  :root:not([data-theme="light"]) :is(.rh-title, .rh-lede, .crave-h, .ec-hero-title, .ec-hero-sub, .ec-stat-v, .ec-stat-l, .ec-name, .ec-detail, .ec-fact, .ec-fact .ico, .ec-seg button, .site .navbtn, .site-menu, .crave-arrow) { color: var(--text) !important; }
+  :root:not([data-theme="light"]) :is(.cb-chip, .ec-hero-kicker) { background: var(--accent-soft) !important; color: var(--text) !important; }
+  :root:not([data-theme="light"]) .cb-features { background: var(--surface); color: var(--text); }
+  :root:not([data-theme="light"]) .rh-sparks { color: var(--text); }
+  :root:not([data-theme="light"]) .site .navbtn[aria-current="page"], :root:not([data-theme="light"]) .ec-seg button[aria-selected="true"] { background: var(--accent-soft) !important; }
+}
+
+/* Desktop: the food photo's table blends into the hero on its left edge,
+   and the signed-in home keeps air between the benefits and the café list. */
+@media (min-width: 1024px) {
+  .rh-food .fs { -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 22%); mask-image: linear-gradient(90deg, transparent 0%, #000 22%); }
+}
+.cb-wrap + .pad { margin-top: 20px; }
+/* The filter's sliding bubble (liquid.js) is drawn in pale pistachio, as the
+   reference's active "All cafés" half. */
+.ec-seg .lg-seg-bubble { background: var(--cb-pistachio) !important; box-shadow: none !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important; border: 0 !important; }
+:root[data-theme="dark"] .ec-seg .lg-seg-bubble { background: var(--accent-soft) !important; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .ec-seg .lg-seg-bubble { background: var(--accent-soft) !important; } }
+
+/* Dark mode: same olive accent family (lifted for contrast on charcoal), so
+   buttons and highlights stay on-brand; the round theme button shows a sun. */
+:root[data-theme="dark"] { --accent: #9AAE45; --accent-hover: #AABD55; --accent-text: #B9CA6E; --accent-soft: #2E3320;
+  --accent-faint: #23261A; --accent-ring: rgba(154, 174, 69, .4); --accent-grad: var(--cb-btn); --text-on-rose: #FFFFFF; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --accent: #9AAE45; --accent-hover: #AABD55; --accent-text: #B9CA6E;
+  --accent-soft: #2E3320; --accent-faint: #23261A; --accent-ring: rgba(154, 174, 69, .4); --accent-grad: var(--cb-btn); --text-on-rose: #FFFFFF; } }
+.site .site-signin.btn { background: var(--cb-btn) !important; color: #fff !important; }
+:root[data-theme="dark"] .rh-sorted { color: #9AAE45; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .rh-sorted { color: #9AAE45; } }
+
+/* ---------- UPES Bidholi hero picture (owner-supplied, 27 Dec 2026) --------
+   Phones and tablets: the copy on porcelain, then the whole picture at its
+   own 1670 x 941 shape, so the mountains (left) and the UPES building (right)
+   are never cut. Desktop: the picture fills the hero behind the copy, which
+   sits over the open sky top-left; only a soft porcelain wash sits behind the
+   words, so the mountains below them stay visible. */
+.rh-hero.has-backdrop::before { content: none; }
+.rh-hero.has-backdrop .rh-backdrop {
+  position: relative; inset: auto; z-index: 0; order: 2; display: block;
+  width: 100%; height: auto; aspect-ratio: 1670 / 941; object-fit: cover; margin-top: 18px;
+}
+@media (min-width: 760px) and (max-width: 1023.98px) {
+  .rh-hero.has-backdrop { padding-bottom: 0; }
+  .rh-hero.has-backdrop .rh-backdrop { border-radius: 0 0 24px 24px; }
+  .rh-hero.has-backdrop .rh-copy { padding-bottom: 0; }
+}
+@media (min-width: 1024px) {
+  .rh-hero.has-backdrop { display: block; min-height: 0; aspect-ratio: 1670 / 941; max-height: 720px; background: var(--cb-card); }
+  .rh-hero.has-backdrop .rh-backdrop { position: absolute; inset: 0; z-index: -2; height: 100%; margin: 0; aspect-ratio: auto; }
+  .rh-hero.has-backdrop::before {
+    content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+    background: radial-gradient(60% 52% at 18% 22%, rgba(253, 248, 243, .9) 0%, rgba(253, 248, 243, .55) 55%, rgba(253, 248, 243, 0) 100%);
+  }
+  .rh-hero.has-backdrop .rh-copy { max-width: 600px; padding: 44px 0 0 48px; justify-content: flex-start; }
+}
+
+/* Café storefront pictures in the list cards: the frame takes the pictures'
+   own shape (both about 2.44 : 1), so each storefront, its name and its sign
+   show complete and both cards stay the same height. */
+.ec-media.ec-media-storefront { aspect-ratio: 753 / 309; }
+
+/* Light/dark switch: the original sliding switch (components.css), only
+   recoloured to the palette: cream track and sun thumb in light, plum track
+   and olive moon thumb in dark. */
+.site-theme .cts-track { background: #F1E8DC; border-color: rgba(53, 19, 63, .22); }
+.site-theme .cts-thumb { background: #FFFFFF; box-shadow: 0 1px 3px rgba(53, 19, 63, .25); }
+.site-theme .cts-icon-sun { color: #B07A0C; }
+.site-theme .cts-track[aria-checked="true"] { background: #35133F; border-color: rgba(220, 197, 227, .3); }
+.site-theme .cts-track[aria-checked="true"] .cts-thumb { background: #9AAE45; box-shadow: 0 1px 3px rgba(0, 0, 0, .45); }
+.site-theme .cts-track[aria-checked="true"] .cts-icon-moon { color: #FDF8F3; }
+
+/* Café menu category sidebar: same glass, a warmer and deeper tint, a crisper
+   edge, an inner highlight and a soft shadow. */
+.site .ee-catrail { background: rgba(232, 220, 204, .62) !important; border: 1px solid rgba(53, 19, 63, .12) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .7), 0 10px 24px -14px rgba(53, 19, 63, .35) !important; }
+.site .ee-catrail .ee-catcount { background: rgba(253, 248, 243, .8); color: var(--cb-aubergine); }
+:root[data-theme="dark"] .site .ee-catrail { background: rgba(48, 42, 52, .62) !important; border-color: rgba(255, 255, 255, .1) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06), 0 10px 24px -14px rgba(0, 0, 0, .6) !important; }
+:root[data-theme="dark"] .site .ee-catrail .ee-catcount { background: rgba(255, 255, 255, .1); color: var(--text); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .site .ee-catrail { background: rgba(48, 42, 52, .62) !important; border-color: rgba(255, 255, 255, .1) !important; }
+  :root:not([data-theme="light"]) .site .ee-catrail .ee-catcount { background: rgba(255, 255, 255, .1); color: var(--text); } }
+
+/* Café filter bar: same glass and size, a deeper tint and a richer olive
+   selection (white text on it). */
+.ec-seg { background: rgba(232, 220, 204, .7) !important; border-color: rgba(53, 19, 63, .14) !important; }
+.ec-seg .lg-seg-bubble, .ec-seg button[aria-selected="true"] { background: #5E7222 !important; }
+.ec-seg button[aria-selected="true"] { color: #FFFFFF !important; }
+:root[data-theme="dark"] .ec-seg { background: rgba(48, 42, 52, .7) !important; }
+:root[data-theme="dark"] :is(.ec-seg .lg-seg-bubble, .ec-seg button[aria-selected="true"]) { background: #5E7222 !important; }
+:root[data-theme="dark"] .ec-seg button[aria-selected="true"] { color: #FFFFFF !important; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .ec-seg { background: rgba(48, 42, 52, .7) !important; }
+  :root:not([data-theme="light"]) :is(.ec-seg .lg-seg-bubble, .ec-seg button[aria-selected="true"]) { background: #5E7222 !important; }
+  :root:not([data-theme="light"]) .ec-seg button[aria-selected="true"] { color: #FFFFFF !important; } }
+
+/* Dark mode: the cafés banner wash is dark, so the light heading reads. */
+:root[data-theme="dark"] .ec-hero.has-backdrop::before { background: linear-gradient(90deg, rgba(22, 20, 24, .92) 0%, rgba(22, 20, 24, .78) 45%, rgba(22, 20, 24, .35) 100%) !important; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .ec-hero.has-backdrop::before { background: linear-gradient(90deg, rgba(22, 20, 24, .92) 0%, rgba(22, 20, 24, .78) 45%, rgba(22, 20, 24, .35) 100%) !important; } }
+
+/* Home hero: the quiet student sign-in link under Browse Cafés. */
+.rh-signin { align-self: flex-start; margin-top: 12px; padding: 6px 2px; background: none; border: 0; cursor: pointer;
+  font: inherit; font-size: .95rem; font-weight: 700; color: var(--cb-aubergine); text-decoration: underline;
+  text-decoration-color: rgba(113, 133, 43, .6); text-underline-offset: 4px; }
+.rh-signin:hover { color: var(--cb-olive-d); }
+.rh-signin:focus-visible { outline: 2px solid var(--cb-olive); outline-offset: 3px; border-radius: 6px; }
+:root[data-theme="dark"] .rh-signin { color: var(--text); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .rh-signin { color: var(--text); } }
+/* Dark mode, desktop picture hero: a dark wash behind the copy, so the light
+   heading reads over the picture. */
+@media (min-width: 1024px) {
+  :root[data-theme="dark"] .rh-hero.has-backdrop::before { background: radial-gradient(62% 56% at 18% 24%, rgba(20, 18, 22, .9) 0%, rgba(20, 18, 22, .6) 55%, rgba(20, 18, 22, 0) 100%); }
+}
+@media (min-width: 1024px) and (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .rh-hero.has-backdrop::before { background: radial-gradient(62% 56% at 18% 24%, rgba(20, 18, 22, .9) 0%, rgba(20, 18, 22, .6) 55%, rgba(20, 18, 22, 0) 100%); }
+}
+/* Menu: the "not marked veg/non-veg" note. */
+.ee-veg-note { margin: 8px 2px 0; }
+
+/* Menu sidebar: the selected category in a deeper olive, white label and count. */
+.site .ee-catrail .ee-cat-ind { background: #5E7222 !important; border-color: transparent !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18), 0 4px 12px -4px rgba(53, 19, 63, .35) !important; }
+.site .ee-catrail:not(.has-ind) .chip[aria-pressed="true"] { background: #5E7222 !important; }
+.site .ee-catrail .chip[aria-pressed="true"] { color: #FFFFFF !important; }
+.site .ee-catrail .chip[aria-pressed="true"] .ee-catcount { background: rgba(255, 255, 255, .22) !important; color: #FFFFFF !important; }
+.site .ee-catrail.has-ind .chip[aria-pressed="true"] { background: transparent !important; background-image: none !important; box-shadow: none !important; border-color: transparent !important; }
+
+/* ---------- Café menu page (27 Dec 2026) ------------------------------------ */
+/* A filtered-out dish can never come back through another display rule. */
+.site [data-menu-item][hidden], .site .menusec[hidden] { display: none !important; }
+
+/* Home: the student sign-in link as a glass button under Browse Cafés. */
+.rh-signin { display: inline-flex; align-items: center; gap: 8px; margin-top: 14px; padding: 10px 18px; border-radius: 14px;
+  text-decoration: none; font-size: .98rem; font-weight: 800; color: var(--cb-olive-d);
+  background: rgba(232, 234, 201, .78); -webkit-backdrop-filter: blur(10px) saturate(1.3); backdrop-filter: blur(10px) saturate(1.3);
+  border: 1px solid rgba(94, 114, 34, .45); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .7), 0 6px 16px -8px rgba(53, 19, 63, .35); }
+.rh-signin:hover { color: #3F4D15; background: rgba(220, 226, 178, .9); }
+:root[data-theme="dark"] .rh-signin { color: #E4EDB8; background: rgba(94, 114, 34, .38); border-color: rgba(185, 202, 110, .5);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .1), 0 6px 16px -8px rgba(0, 0, 0, .6); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .rh-signin { color: #E4EDB8; background: rgba(94, 114, 34, .38); border-color: rgba(185, 202, 110, .5); } }
+
+/* Menu dietary filter (top pills and dock): the chosen one in deep olive glass. */
+.site .ee-veg-pills .lg-veg-bubble { background: #5E7222 !important; border: 1px solid rgba(63, 77, 21, .6) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .2), 0 4px 12px -4px rgba(53, 19, 63, .4) !important; }
+.site .ee-veg-pills .chip[aria-pressed="true"] { color: #FFFFFF !important; background: transparent !important; background-image: none !important; box-shadow: none !important; }
+.site .ee-veg-pills:not(:has(.lg-veg-bubble)) .chip[aria-pressed="true"] { background: #5E7222 !important; }
+
+/* Menu bottom dock: search, filter and cart within reach while scrolling. */
+.site .ee-menudock {
+  position: fixed; z-index: 40; left: 50%; transform: translateX(-50%);
+  bottom: calc(20px + env(safe-area-inset-bottom)); width: min(680px, calc(100% - 24px));
+  display: flex; align-items: center; gap: 8px; padding: 7px; border-radius: 20px;
+  background: rgba(253, 248, 243, .82); -webkit-backdrop-filter: blur(16px) saturate(1.4); backdrop-filter: blur(16px) saturate(1.4);
+  border: 1px solid rgba(53, 19, 63, .14); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .7), 0 14px 32px -14px rgba(53, 19, 63, .45);
+}
+.ee-dock-search { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 8px; height: 42px; padding: 0 12px;
+  border-radius: 14px; background: rgba(255, 255, 255, .75); border: 1px solid rgba(53, 19, 63, .12); color: var(--cb-aubergine); }
+.ee-dock-search input { flex: 1; min-width: 0; border: 0; background: none; outline: none; font: inherit; font-size: 16px; color: inherit; }
+.ee-dock-search:focus-within { border-color: #5E7222; box-shadow: 0 0 0 2px rgba(94, 114, 34, .25); }
+.ee-dock-veg { flex: 0 0 auto; display: flex; gap: 2px; padding: 3px; border-radius: 14px; background: rgba(232, 220, 204, .7); }
+.ee-dock-veg button { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 11px; border: 1px solid transparent;
+  border-radius: 11px; background: none; font: inherit; font-size: .88rem; font-weight: 700; color: var(--cb-aubergine); cursor: pointer; }
+.ee-dock-veg button[aria-pressed="true"] { background: #5E7222; color: #FFFFFF; border-color: rgba(63, 77, 21, .6);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .2), 0 3px 10px -4px rgba(53, 19, 63, .45); }
+.ee-dock-cart { position: relative; flex: 0 0 auto; width: 46px; height: 46px; border-radius: 15px; display: grid; place-items: center;
+  border: 1px solid rgba(53, 19, 63, .14); background: rgba(255, 255, 255, .8); color: var(--cb-aubergine); cursor: pointer; }
+.ee-dock-cart.has-items { background: var(--cb-btn); color: #FFFFFF; border-color: transparent; box-shadow: var(--cb-btn-shadow); }
+.ee-dock-count { position: absolute; top: -6px; right: -6px; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 99px;
+  display: grid; place-items: center; font-size: .75rem; font-weight: 800; background: #35133F; color: #FFFFFF; border: 2px solid #FDF8F3; }
+:is(.ee-dock-veg button, .ee-dock-cart):focus-visible { outline: 2px solid #5E7222; outline-offset: 2px; }
+/* room under the last dishes so the dock never covers them */
+.site .ee-menu { padding-bottom: 96px; }
+/* phones and tablets: above the bottom tab bar; labels shrink to dots on small phones */
+@media (max-width: 1023.98px) {
+  .site .ee-menudock { bottom: calc(98px + env(safe-area-inset-bottom)); }
+  .site .ee-menu { padding-bottom: 84px; }
+}
+@media (max-width: 419.98px) {
+  .ee-dock-veg button { padding: 0 9px; }
+  .ee-dock-veg button .ee-dock-lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .ee-dock-veg button span[class^="ee-dot"] { width: 10px; height: 10px; }
+}
+/* dark mode */
+:root[data-theme="dark"] .site .ee-menudock { background: rgba(28, 26, 30, .82); border-color: rgba(255, 255, 255, .1); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06), 0 14px 32px -14px rgba(0, 0, 0, .7); }
+:root[data-theme="dark"] :is(.ee-dock-search, .ee-dock-cart:not(.has-items)) { background: rgba(255, 255, 255, .07); border-color: rgba(255, 255, 255, .12); color: var(--text); }
+:root[data-theme="dark"] .ee-dock-veg { background: rgba(255, 255, 255, .06); }
+:root[data-theme="dark"] .ee-dock-veg button:not([aria-pressed="true"]) { color: var(--text); }
+:root[data-theme="dark"] .ee-dock-count { border-color: #1C1A1E; background: #DCC5E3; color: #35133F; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .site .ee-menudock { background: rgba(28, 26, 30, .82); border-color: rgba(255, 255, 255, .1); }
+  :root:not([data-theme="light"]) :is(.ee-dock-search, .ee-dock-cart:not(.has-items)) { background: rgba(255, 255, 255, .07); border-color: rgba(255, 255, 255, .12); color: var(--text); }
+  :root:not([data-theme="light"]) .ee-dock-veg { background: rgba(255, 255, 255, .06); }
+  :root:not([data-theme="light"]) .ee-dock-veg button:not([aria-pressed="true"]) { color: var(--text); }
+  :root:not([data-theme="light"]) .ee-dock-count { border-color: #1C1A1E; background: #DCC5E3; color: #35133F; }
+}
+
+/* Sign-in welcome and student-email screens: the owner's square picture
+   "Campus Café Cravings Feast.png", shown whole (tagline and heart included),
+   with no dark wash over it. */
+.site .ee-auth-art.ee-auth-photo { height: auto !important; min-height: 0 !important; max-height: none !important;
+  aspect-ratio: 1 / 1; width: 100%; background: transparent; }
+.site .ee-auth-art.ee-auth-photo::after, .site .ee-auth-art.ee-auth-photo::before { content: none !important; }
+.site .ee-auth-photo .ee-auth-a { object-fit: contain !important; object-position: 50% 50%; filter: none !important; }
+@media (min-width: 1024px) {
+  .site .ee-auth-art.ee-auth-photo { width: min(100%, calc(100vh - 170px)); justify-self: center; align-self: center; }
+}

@@ -33,7 +33,7 @@ test('the real Chai Garam slug shows its campus photograph, not the monogram', a
   const hero = page.locator('.cafhero-photo img, .cafphoto img').first();
   await expect(hero).toBeVisible({ timeout: 15000 });
   await expect.poll(() => hero.evaluate((i) => i.complete && i.naturalWidth > 0), { timeout: 10000 }).toBe(true);
-  expect(await hero.evaluate((i) => new URL(i.currentSrc).pathname)).toMatch(/^\/media\/cafes\/chai-garam-cafe-/);
+  expect(await hero.evaluate((i) => new URL(i.currentSrc).pathname)).toMatch(/^\/media\/cafes\/chai-garam-storefront\.webp$/); /* the owner-supplied storefront (27 Dec 2026) */
 });
 
 test('the college list appears while the account check is still waiting on a waking server', async ({ browser }) => {

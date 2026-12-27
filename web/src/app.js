@@ -22,7 +22,7 @@ import { followChanges } from '../../packages/data/live.js';
 import { esc, VegMark, StatusPill, I as KIT, toggleTheme, restoreTheme } from '../../packages/ui/kit.js';
 import { campusOption } from '../../packages/ui/campus-option.js';
 import { logo, mark, lockup } from '../../brand/logo.js';
-import { dishPhoto } from '../../packages/media/photos.js';
+import { dishPhoto, heroPhotos, heroFood, craveThumbs, cafeStorefront } from '../../packages/media/photos.js';
 import { onImageError, dishImage as dishImageFor, DishTile as DishTileFor, CafPhoto, hasCafPhoto } from '../../packages/ui/photo-tiles.js';
 import { mapPointChosen, mapPointAnswered, gpsPointPlaced, spotFromPick, destinationChosen, pickerCta } from '../../packages/ui/picker-state.js';
 import { deniedHelp } from '../../packages/data/geofix.js';
@@ -32,6 +32,8 @@ import { otpField, otpState, otpSucceeded } from '../../packages/ui/otp-field.js
 import { startSiteSync, applyToDocument, liveBanners, linkAttrs } from '../../packages/data/site-config.js';
 import { ThemeSwitch, bindThemeSwitch } from '../../packages/ui/theme-switch.js';
 import { initLiquid, liquidSync } from '../../packages/ui/liquid.js';
+import { brandingFor } from '../../packages/data/college-branding.js';
+import { HeroFood, CravingStrip, bindCravingStrip } from '../../packages/ui/food-shuffle.js';
 
 restoreTheme();
 /* The light/dark switch in the header is the site's one theme control. */
@@ -273,6 +275,11 @@ const campusLabel = () => {
   const c = signedIn() ? myProfile()?.campus : browseCampus();
   return c ? `UPES ${c.name.replace(/ Campus$/, '')}` : 'UPES';
 };
+/* The campus whose branding is drawn: the student's own campus, the one
+   picked during sign-up, otherwise the campus this visitor is browsing (the
+   launch campus, UPES Bidholi), so every visitor sees it before sign-in. */
+const chosenCampus = () => myProfile()?.campus || (S.auth?.campusId ? campusById(S.auth.campusId) : null) || browseCampus();
+const chosenBrand = () => brandingFor(chosenCampus());
 const campusOpen = () => !browseCampus() || browseCampus().available;
 /* The campus row as the SERVER described it. `available` is the server's
    word, never a local guess, and it is what every campus control checks. */
@@ -557,26 +564,33 @@ const HeroStat = (v, l) => `<div class="ec-stat"><div class="ec-stat-v">${v}</di
 
 /* Café card (redesign, Dec 2026): photo on top with a status pill over it,
    then name, today's status, fact chips and a clear call to action. */
-const CafCard = (c) => `
+const CafCard = (c, opts = {}) => {
+  const sf = opts.storefront ? cafeStorefront(c.slug) : null;
+  /* The reference's wide photo strip: the café's own photo, cropped (never
+     stretched) around its sign by the object-position in photos.js. */
+  return `
   <button class="cafcard ec-card ${c.open || c.checking ? 'is-open' : 'closed'}" data-act="menu" data-caf="${c.id}">
-    <div class="ec-media">
-      ${hasCafPhoto(c) ? CafPhoto(c, { slot: 16 / 10, sizes: [100, 50, 33] })
+    <div class="ec-media${sf ? ' ec-media-storefront' : ''}">
+      ${sf ? `<div class="cafphoto"><img src="${esc(sf.src)}" alt="${esc(sf.alt)}" width="${sf.width}" height="${sf.height}" style="object-position:${esc(sf.position)}" loading="lazy" decoding="async" data-fallback></div>`
+        : hasCafPhoto(c) ? CafPhoto(c, { slot: 3, sizes: [100, 50, 50] })
         : `<div class="ec-mark" style="background:${c.heroBg}"><div class="cafmark" style="background:${c.markBg}" aria-hidden="true">${esc(c.mark)}</div></div>`}
       <span class="ec-status ${c.open ? 'is-open' : c.checking ? 'is-checking' : ''}"><i></i>${c.checking ? 'Checking' : c.open ? 'Open now' : 'Closed'}</span>
     </div>
     <div class="ec-body">
-      <div class="ec-kicker">${esc(c.kind || 'Campus outlet')}</div>
-      <div class="ec-name">${esc(c.name)}</div>
-      <div class="ec-detail ${c.open ? 'is-open' : ''}">${esc(c.statusDetail)}</div>
-      <div class="ec-facts">
-        ${c.hours?.label ? `<span class="ec-fact">${Ico(I.clock, 14)}${esc(c.hours.label)}</span>` : ''}
-        ${c.prep_minutes ? `<span class="ec-fact">${Ico(I.bag, 14)}~${c.prep_minutes} min prep</span>` : ''}
-        ${c.rating.empty ? '<span class="ec-fact ec-fact-quiet">No ratings yet</span>'
-          : `<span class="ec-fact">${Ico(I.star, 14)}<b>${c.rating.text}</b>&nbsp;(${c.rating.count})</span>`}
+      <div class="ec-info">
+        <div class="ec-name">${esc(c.name)}</div>
+        <div class="ec-detail ${c.open ? 'is-open' : ''}">${esc(c.statusDetail)}</div>
+        <div class="ec-facts">
+          ${c.hours?.label ? `<span class="ec-fact">${Ico(I.clock, 18)}${esc(c.hours.label)}</span>` : ''}
+          ${c.prep_minutes ? `<span class="ec-fact">${Ico(I.bag, 18)}~${c.prep_minutes} min prep</span>` : ''}
+          ${c.rating.empty ? `<span class="ec-fact">${Ico(I.star, 18)}No ratings yet</span>`
+            : `<span class="ec-fact">${Ico(I.star, 18)}<b>${c.rating.text}</b>&nbsp;(${c.rating.count})</span>`}
+        </div>
       </div>
       <span class="ec-cta" aria-hidden="true">View menu <span class="ec-arrow">→</span></span>
     </div>
   </button>`;
+};
 
 /* A café's hours, prep time and rating, the same on its card and on its
    menu page: the hours on a line of their own, then the two short facts. */
@@ -658,13 +672,14 @@ const CartBar = () => `<div class="actionbar cart-mobile">
   </div>`;
 
 const BottomNav = () => {
-  const at = (r) => (S.route === r ? 'aria-current="page"' : '');
-  return `<nav class="bottomnav">
-    <button class="navbtn" ${at('home')} data-act="go" data-route="home">${I.home}<span>Home</span></button>
-    <button class="navbtn" ${at('cafes')} data-act="go" data-route="cafes">${I.grid}<span>Cafés</span></button>
-    <button class="nav-ai" ${at('ai')} data-act="go" data-route="ai" aria-label="Ask ${BRAND}">${I.ask}</button>
-    <button class="navbtn" ${at('orders')} data-act="go" data-route="orders">${I.receipt}<span>Orders</span></button>
-    <button class="navbtn" ${at('profile')} data-act="go" data-route="profile">${I.user}<span>You</span></button>
+  const at = (...r) => (r.includes(S.route) ? 'aria-current="page"' : '');
+  const q = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path d="M9.3 9.2a2.8 2.8 0 0 1 5.4 1c0 1.9-2.7 2.4-2.7 4"/><circle cx="12" cy="17.3" r=".6" fill="currentColor"/></svg>';
+  return `<nav class="bottomnav" aria-label="Main">
+    <button class="navbtn" ${at('home', 'welcome')} data-act="go" data-route="${signedIn() ? 'home' : 'welcome'}">${I.home}<span>Home</span></button>
+    <button class="navbtn" ${at('cafes', 'menu')} data-act="go" data-route="cafes">${I.store}<span>Cafés</span></button>
+    <button class="navbtn" ${at('orders', 'tracking')} data-act="go" data-route="orders">${I.bag}<span>Orders</span></button>
+    <button class="navbtn" ${at('ai')} data-act="go" data-route="ai" aria-label="Ask ${BRAND}">${q}<span>Ask</span></button>
+    <button class="navbtn" ${at('deliver', 'join', 'partner')} data-act="go" data-route="deliver">${SCOOTER}<span>Deliver</span></button>
   </nav>`;
 };
 
@@ -696,14 +711,75 @@ function PicksBlock(cafs, heading, head = true) {
   </section>`;
 }
 
-const DeliverBand = () => `<button class="ee-band" data-act="go" data-route="deliver">
-    <span class="ee-band-h">Walking past the café anyway?</span>
-    <span class="ee-band-p">Verified students earn by delivering campus orders between classes.</span>
-    <span class="ee-band-cta">Deliver with ${BRAND} →</span>
+const SCOOTER = '<svg viewBox="0 0 48 40" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="30" r="6"/><circle cx="38" cy="30" r="6"/><path d="M16 30h14l4-12h-6M34 18l-3-8h-5M8 22h12l3 8"/></svg>';
+const DeliverBand = () => `<button class="ee-band cb-earn" data-act="go" data-route="deliver">
+    <span class="cb-earn-ico" aria-hidden="true">${SCOOTER}</span>
+    <span class="cb-earn-copy"><span class="cb-earn-h">Want to earn while on campus?</span>
+    <span class="cb-earn-p">Deliver orders between your classes and be part of ${BRAND}.</span></span>
+    <span class="cb-earn-go" aria-hidden="true">→</span>
   </button>`;
 
-/* The food collage beside the sign-in forms. */
-const AuthArt = () => `<div class="ee-auth-art" aria-hidden="true">
+/* ---------- approved Campus Café home (reference screenshot, Dec 2026) ------
+   Hero, craving strip, benefits and earn band, drawn as the approved mockup.
+   The food photos are the larger copies of the menus' own stock dish photos
+   (packages/media/photos.js heroPhotos). */
+const HERO_DEFAULT_HEADING = 'Campus food, brought to';
+const HOME_DEFAULT_TITLE = 'Campus food, brought to your spot.';
+const SPARKS = '<svg class="rh-sparks" viewBox="0 0 40 34" aria-hidden="true"><path d="M8 14 L5 4 M18 13 L22 3 M26 20 L37 14" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" fill="none"/></svg>';
+
+const FeatureStrip = () => `<ul class="cb-features" aria-label="Why ${BRAND}">
+    <li>${Ico('<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.6A2.6 2.6 0 1 1 12 6.4a2.6 2.6 0 0 1 0 5.2z"/></svg>', 30)}<span>Campus-<br>only</span></li>
+    <li>${Ico(I.bike, 30)}<span>Student<br>delivered</span></li>
+    <li>${Ico('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v4c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 10v4c0 1.7 3.1 3 7 3s7-1.3 7-3v-4M5 14v4c0 1.7 3.1 3 7 3s7-1.3 7-3v-4"/></svg>', 30)}<span>Real café<br>prices</span></li>
+    <li>${Ico('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.4 8.3-8 9.5C7.4 20.3 4 17 4 12V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>', 30)}<span>Verified<br>students</span></li>
+  </ul>`;
+
+/* The hero chip: the chosen college's branding, otherwise the campus name
+   the server gives (no college branding before a college is chosen). */
+const heroChip = () => {
+  const b = chosenBrand();
+  const label = b?.label || browseCampus()?.name || '';
+  return label ? `<span class="cb-chip">${Ico(I.pin, 18)}${esc(label)}</span>` : '';
+};
+
+/* Copy: the approved mockup's words, unless Campus Control has published
+   its own (anything other than the shipped default), which then wins. */
+function heroCopy() {
+  const h = site().hero;
+  if (h.heading && h.heading !== HERO_DEFAULT_HEADING) {
+    return { title: `${esc(h.heading)}${h.headingAccent ? ` <span class="rh-sorted">${esc(h.headingAccent)}.${SPARKS}</span>` : ''}`, body: h.body };
+  }
+  return { title: `That campus<br> craving? <span class="rh-sorted">Sorted${SPARKS}</span>`,
+    body: 'Your favourite campus bites, delivered by a fellow student or ready for pickup.' };
+}
+
+function CraveHero({ photos = heroPhotos(), extra = '', homeTitle = '' } = {}) {
+  const b = chosenBrand();
+  const bg = b?.backdrop;
+  const c = homeTitle && homeTitle !== HOME_DEFAULT_TITLE ? { title: esc(homeTitle), body: '' } : heroCopy();
+  return `<section class="rh-hero${bg ? ' has-backdrop' : ''}" ${b?.college ? `data-college="${esc(b.college)}"` : ''}>
+    ${bg ? `<img class="rh-backdrop" src="${esc(bg.src)}"${bg.srcset ? ` srcset="${esc(bg.srcset)}" sizes="(max-width: 1023px) 100vw, 1240px"` : ''}
+      ${bg.width ? `width="${bg.width}" height="${bg.height}"` : ''} alt="${bg.withFood ? esc(bg.alt || '') : ''}" style="object-position:${esc(bg.position || '70% 40%')}" decoding="async" fetchpriority="high">` : ''}
+    <div class="rh-copy">
+      ${heroChip()}
+      <h1 class="rh-title">${c.title}</h1>
+      ${c.body ? `<p class="rh-lede">${esc(c.body)}</p>` : ''}
+      <button class="rh-cta" data-act="go" data-route="cafes">${Ico(I.store, 24)}<span>Browse Cafés</span><span class="rh-cta-arrow" aria-hidden="true">→</span></button>
+      ${signedIn() ? '' : `<button type="button" class="rh-signin" data-act="go" data-route="signin">Sign in with your student email ID <span aria-hidden="true">→</span></button>`}
+      ${extra}
+    </div>
+    ${bg?.withFood ? '' : `<div class="rh-food">${HeroFood(photos[0]?.name === 'Featured' ? photos[0] : heroFood())}</div>`}
+  </section>`;
+}
+
+/* The food collage beside the sign-in forms. With { photo: true } (the
+   welcome and student-email screens) it shows the owner-supplied picture
+   "Campus Café Cravings Feast.png" (27 Dec 2026) instead. */
+const AUTH_PHOTO = new URL('../../packages/media/hero/auth-feast.webp', import.meta.url).href;
+const AUTH_PHOTO_SM = new URL('../../packages/media/hero/auth-feast-720.webp', import.meta.url).href;
+const AuthArt = (opts = {}) => opts.photo ? `<div class="ee-auth-art ee-auth-photo" aria-hidden="true">
+    <img class="ee-auth-a" src="${AUTH_PHOTO}" srcset="${AUTH_PHOTO_SM} 720w, ${AUTH_PHOTO} 1254w" sizes="(max-width: 1023px) 100vw, 50vw" width="1254" height="1254" alt="" decoding="async" fetchpriority="high">
+  </div>` : `<div class="ee-auth-art" aria-hidden="true">
     ${plateSrc('Kulhad Tea') ? `<img class="ee-auth-a" src="${esc(plateSrc('Kulhad Tea'))}" alt="" decoding="async" data-fallback="hide">` : ''}
     ${plateSrc('Cold Coffee') ? `<img class="ee-auth-b" src="${esc(plateSrc('Cold Coffee'))}" alt="" decoding="async" loading="lazy" data-fallback="hide">` : ''}
     ${plateSrc('Cheese Fries') ? `<img class="ee-auth-c" src="${esc(plateSrc('Cheese Fries'))}" alt="" decoding="async" loading="lazy" data-fallback="hide">` : ''}
@@ -722,28 +798,14 @@ function ScrWelcome() {
      "Browse cafés first" and the Cafés tab. The complete logo is in the header
      directly above, so the hero does not repeat it. The words, the image and
      the two buttons are the published website settings (Campus Control). */
-  const plate = img || plateSrc('Kulhad Tea');
-  const side = plateSrc('Cold Coffee');
+  /* A hero image published from Campus Control leads the shuffle. */
+  const plates = img ? [{ name: 'Featured', src: img, thumb: img, alt: '' }, ...heroPhotos()] : heroPhotos();
   const cafs = vs?.ok && !vs.v.checking ? vs.v.vendors : [];
-  return `<div class="screen no-nav welcome ee-welcome">
-    <section class="ee-hero welcome-fold">
-      <div class="ee-hero-copy enter">
-        ${h.eyebrow ? `<span class="ee-eyebrow">${esc(h.eyebrow)}</span>` : ''}
-        <h1 class="t-hero ee-display">${esc(h.heading)}${h.headingAccent ? ` <span class="ee-accent">${esc(h.headingAccent)}</span>` : ''}.</h1>
-        ${h.body ? `<p class="ee-lede">${esc(h.body)}</p>` : ''}
-        <div class="ee-cta welcome-cta">
-          ${SiteLink(h.primaryLink, h.primaryLabel, 'btn btn-primary btn-lg ee-pill')}
-          ${f.browseFirst && h.secondaryLabel ? SiteLink(h.secondaryLink, h.secondaryLabel, 'btn btn-ghost btn-lg ee-pill ee-pill-line') : ''}
-        </div>
-        <div class="ee-facts"><span>UPES Bidholi only</span>${open === null ? '' : `<span>${open} café${open === 1 ? '' : 's'} open now</span>`}</div>
-        <p class="t-xs faint">Only students with a verified university email can order here.</p>
-      </div>
-      <div class="ee-hero-art" aria-hidden="true">
-        ${plate ? `<img class="ee-plate" src="${esc(plate)}" alt="" decoding="async" fetchpriority="high" data-fallback="hide">` : ''}
-        ${side ? `<img class="ee-plate-sm" src="${esc(side)}" alt="" decoding="async" loading="lazy" data-fallback="hide">` : ''}
-      </div>
-    </section>
+  return `<div class="screen welcome ee-welcome">
+    <div class="pad cb-wrap">${CraveHero({ photos: plates })}</div>
     <div class="pad ee-after">
+      ${CravingStrip(craveThumbs())}
+      ${FeatureStrip()}
       ${PicksBlock(cafs)}
       ${f.deliverPromo ? DeliverBand() : ''}
     </div>
@@ -764,7 +826,7 @@ function ScrSignin() {
       <span class="role-cta">${cta}<span class="role-arrow" aria-hidden="true">→</span></span>
     </${attrs.href ? 'a' : 'button'}>`;
   return `<div class="screen no-nav role-screen ee-auth">
-    ${AuthArt()}
+    ${AuthArt({ photo: true })}
     <div class="role-wrap ee-auth-form">
       <div class="role-head">
         <h1 class="role-heading">Welcome to ${BRAND}</h1>
@@ -910,7 +972,7 @@ const studentDomain = () => (S.providers?.student_email?.domains || ['stu.upes.a
 function ScrObEmail() {
   const a = S.auth;
   return `<div class="screen no-nav ee-auth">
-    ${AuthArt()}
+    ${AuthArt({ photo: true })}
     <div class="ee-auth-form">
     ${TopBar('', { back: 'ob-campus' })}
     <form class="pad stack g5 enter" data-form="email" style="padding-top:var(--s-3)">
@@ -1229,8 +1291,6 @@ const ComingSoon = (c) => `
 const LIVE = ['confirmed', 'preparing', 'ready', 'assigned', 'picked_up'];
 
 function ScrHome() {
-  const hour = new Date().getHours();
-  const greet = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
   const vs = needVendors();
   const os = signedIn() ? need('orders', () => quad.orders({ scope: 'own' })) : null;
   const orders = os?.ok ? os.v.orders : [];
@@ -1280,14 +1340,10 @@ function ScrHome() {
   };
 
   return `<div class="screen">
-    <div class="homehead">
-      <div class="t-sm muted">${greet}${signedIn() ? `, ${esc(firstName())}` : ''}</div>
-      <div class="homehead-row">
-        <h1 class="t-display ee-display ee-display-md">${esc(cfg.home.title)}</h1>
-        ${signedIn()
-          ? `<button class="avatar avatar-sm hide-lg" data-act="go" data-route="profile" aria-label="Profile">${esc(initials(S.me.user.name))}</button>` : ''}
-      </div>
-      ${campusOpen() ? LocLine() : `<span class="t-sm t-strong">${esc(browseCampus().name)}</span>`}
+    <div class="pad cb-wrap">
+      ${CraveHero({ homeTitle: cfg.home.title, extra: campusOpen() ? `<div class="rh-spot">${LocLine()}</div>` : `<span class="t-sm t-strong">${esc(browseCampus().name)}</span>` })}
+      ${campusOpen() ? CravingStrip(craveThumbs()) : ''}
+      ${FeatureStrip()}
     </div>
 
     <div class="pad stack g5 enter">
@@ -1429,35 +1485,37 @@ function ScrCafes() {
   const shown = filter === 'open' ? cafs.filter((c) => c.open) : cafs;
   const preps = cafs.map((c) => c.prep_minutes).filter(Boolean);
   const avgPrep = preps.length ? Math.round(preps.reduce((a, b) => a + b, 0) / preps.length) : null;
-  const stat = (v, l) => `<div class="ec-stat"><div class="ec-stat-v">${v}</div><div class="ec-stat-l">${l}</div></div>`;
+  const stat = (ico, v, l) => `<div class="ec-stat"><span class="ec-stat-ico">${ico}</span><div class="ec-stat-v">${v}</div><div class="ec-stat-l">${l}</div></div>`;
+  /* This page's own campus banner (the home hero picture stays on Home). */
+  const bg = chosenBrand()?.cafesBackdrop || null;
   const step = (n, ico, t, d) => `<div class="ec-step"><div class="ec-step-ico">${Ico(ico, 22)}</div>
       <div class="ec-step-n">Step ${n}</div><div class="ec-step-t">${t}</div><p class="ec-step-d">${d}</p></div>`;
   return `<div class="screen">
     <div class="pad enter">
-      <header class="ec-hero">
+      <header class="ec-hero${bg ? ' has-backdrop' : ''}">
+        ${bg ? `<img class="rh-backdrop" src="${esc(bg.src)}"${bg.srcset ? ` srcset="${esc(bg.srcset)}" sizes="100vw"` : ''} alt="" style="object-position:${esc(bg.position || '70% 40%')}" decoding="async">` : ''}
         <div class="ec-hero-copy">
-          <div class="ec-hero-kicker">${Ico(I.pin, 14)}${esc(campus?.name || 'Campus')}</div>
+          <div class="ec-hero-kicker">${Ico(I.pin, 14)}${esc(chosenBrand()?.label || campus?.name || 'Campus')}</div>
           <h1 class="ec-hero-title">Campus cafés</h1>
           <p class="ec-hero-sub">${S.fulfilment === 'pickup' ? 'Order ahead and pick up from the counter.' : 'Order from any café on campus. A fellow student brings it to your spot.'}</p>
         </div>
         ${vs?.ok ? `<div class="ec-stats">
-          ${stat(cafs.length, cafs.length === 1 ? 'Café' : 'Cafés')}
-          ${stat(vs.v.checking ? '…' : open, 'Open now')}
-          ${stat(avgPrep ? `~${avgPrep}<small>min</small>` : '—', 'Avg. prep')}
+          ${stat(Ico(I.store, 26), cafs.length, cafs.length === 1 ? 'Café' : 'Cafés')}
+          ${stat('<i class="ec-dot" aria-hidden="true"></i>', vs.v.checking ? '…' : open, 'Open now')}
+          ${stat(Ico(I.clock, 26), avgPrep ? `~${avgPrep} min` : '—', 'Avg. prep')}
         </div>` : ''}
       </header>
     </div>
     <div class="pad stack g5 enter">
       ${vs?.ok && cafs.length ? `<div class="ec-toolbar">
         <div class="ec-seg" role="tablist">
-          <button role="tab" aria-selected="${filter === 'all'}" data-act="caffilter" data-f="all">All cafés <span>${cafs.length}</span></button>
-          <button role="tab" aria-selected="${filter === 'open'}" data-act="caffilter" data-f="open">Open now <span>${open}</span></button>
+          <button role="tab" aria-selected="${filter === 'all'}" data-act="caffilter" data-f="all">All cafés (${cafs.length})</button>
+          <button role="tab" aria-selected="${filter === 'open'}" data-act="caffilter" data-f="open">Open now (${open})</button>
         </div>
-        <div class="ec-toolbar-note">${S.fulfilment === 'pickup' ? 'Self pickup' : 'Campus delivery'}</div>
       </div>` : ''}
       <div class="ec-layout"><div class="ec-main">
       ${!vs ? Loading('Loading cafés') : !vs.ok ? Problem(vs.e)
-        : shown.length ? `<div class="ec-grid">${shown.map(CafCard).join('')}</div>`
+        : shown.length ? `<div class="ec-grid">${shown.map((c) => CafCard(c, { storefront: true })).join('')}</div>`
         : cafs.length ? `<div class="empty"><div class="empty-art">${Ico(I.clock, 34)}</div><div class="t-h2">No café is open right now.</div>
              <p class="t-sm muted">You can still look through every menu.</p>
              <button class="btn btn-secondary btn-sm" data-act="caffilter" data-f="all" style="margin-top:12px">Show all cafés</button></div>`
@@ -1486,12 +1544,15 @@ function ScrMenu() {
   const items = r.v.items || [];
   const cats = [...new Set(items.map(sectionFor))];
   const count = cartCount();
-  const photo = hasCafPhoto(c);
+  /* The header shows the café's storefront picture when there is one. */
+  const sf = cafeStorefront(c.slug);
+  const photo = !!sf || hasCafPhoto(c);
   return `<div class="screen ee-menu">
     <!-- The café's photo sits behind a wash of the page colour, so the name
          and status keep full contrast in both themes. -->
     <div class="ee-menuhero${photo ? ' has-photo' : ''}" style="--hero-tint:${c.heroBg}">
-      ${photo ? CafPhoto(c, { slot: 3, sizes: [100, 100, 100], eager: true, cls: 'cafphoto ee-menuhero-bg' }) : ''}
+      ${sf ? `<div class="cafphoto ee-menuhero-bg"><img src="${esc(sf.src)}" alt="${esc(sf.alt)}" width="${sf.width}" height="${sf.height}" style="object-position:${esc(sf.headerPosition)}" decoding="async" fetchpriority="high" data-fallback></div>`
+        : photo ? CafPhoto(c, { slot: 3, sizes: [100, 100, 100], eager: true, cls: 'cafphoto ee-menuhero-bg' }) : ''}
       <div class="ee-menuhero-in">
         <div class="ee-menuhero-text">
           <button class="ee-back" data-act="go" data-route="cafes" aria-label="Back to all cafés">${I.back}<span>All cafés</span></button>
@@ -1549,9 +1610,25 @@ function ScrMenu() {
     <aside class="only-lg ee-menu-cart">${CartSummary()}</aside>
     </div>
 
-    ${count ? CartBar() : ''}
+    ${items.length ? MenuDock(c, count) : count ? CartBar() : ''}
   </div>`;
 }
+
+/* The menu's bottom dock: search, the dietary filter and the cart, always in
+   reach while scrolling. It reuses the same inputs and actions as the
+   controls at the top of the menu. */
+const MenuDock = (c, count) => `<div class="ee-menudock" role="region" aria-label="Menu tools">
+    <label class="ee-dock-search"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+      <input type="search" data-menu-search placeholder="Search ${esc(c.name)}" value="${esc(S.menuQuery || '')}" aria-label="Search dishes"></label>
+    <div class="ee-dock-veg" role="group" aria-label="Dietary filter">
+      <button type="button" data-act="menuVeg" data-veg="all" aria-pressed="${(S.menuVeg || 'all') === 'all'}">All</button>
+      <button type="button" data-act="menuVeg" data-veg="veg" aria-pressed="${S.menuVeg === 'veg'}" aria-label="Veg"><span class="ee-dot-veg"></span><span class="ee-dock-lbl">Veg</span></button>
+      <button type="button" data-act="menuVeg" data-veg="nonveg" aria-pressed="${S.menuVeg === 'nonveg'}" aria-label="Non-veg"><span class="ee-dot-nonveg"></span><span class="ee-dock-lbl">Non-veg</span></button>
+    </div>
+    <button type="button" class="ee-dock-cart${count ? ' has-items' : ''}" data-act="go" data-route="cart" aria-label="${count ? `View cart, ${count} item${count === 1 ? '' : 's'}, ${money(cartSubtotal())}` : 'Cart is empty'}">
+      ${Ico(I.cart, 22)}${count ? `<span class="ee-dock-count">${count}</span>` : ''}
+    </button>
+  </div>`;
 
 /* ===================== STUDENT: cart / checkout ========================= */
 function ScrCart() {
@@ -3381,6 +3458,18 @@ function Sheet() {
     </div>`;
   }
 
+  if (n === 'menu') {
+    const link = (route, ico, label) => `<button class="menu-link" data-act="go" data-route="${route}" ${S.route === route ? 'aria-current="page"' : ''}>${Ico(ico, 22)}<span>${label}</span></button>`;
+    body = `<nav class="sheet-body stack g1 site-menu-sheet" aria-label="Menu">
+      ${link(signedIn() ? 'home' : 'welcome', I.home, 'Home')}
+      ${link('cafes', I.store, 'Cafés')}
+      ${link('orders', I.bag, 'Orders')}
+      ${link('ai', I.ask, `Ask ${BRAND}`)}
+      ${link('deliver', I.bike, `Deliver with ${BRAND}`)}
+      ${signedIn() ? link('profile', I.user, 'Your account') : link('signin', I.user, 'Sign in')}
+    </nav>`;
+  }
+
   if (n === 'code') {
     body = `<form class="sheet-body stack g4" data-form="code">
       <div class="stack g1"><h2 class="t-h1">${esc(S.sheet.title)}</h2>
@@ -3404,7 +3493,7 @@ const ROUTES = {
   verify: ScrVerify, partner: ScrPartner, join: ScrJoin, setup: ScrSetup, address: ScrAddress,
   place: ScrPlace, deliver: ScrDeliver,
 };
-const NAVLESS = ['welcome', 'signin', 'ob-college', 'ob-campus', 'ob-email', 'ob-email-code',
+const NAVLESS = ['signin', 'ob-college', 'ob-campus', 'ob-email', 'ob-email-code',
                  'ob-location', 'checkout', 'setup'];
 
 /* The page frame. On desktop the header carries the navigation; below
@@ -3413,6 +3502,7 @@ const SiteHeader = () => {
   const at = (...r) => (r.includes(S.route) ? 'aria-current="page"' : '');
   const count = cartCount();
   return `<header class="site-head"><div class="site-head-in">
+    <button class="site-menu hide-lg" data-act="sheet" data-sheet="menu" aria-label="Open menu"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3.5 6.5h17M3.5 12h17M3.5 17.5h17"/></svg></button>
     <button class="site-brand" data-act="go" data-route="${signedIn() ? 'home' : 'welcome'}" aria-label="${BRAND} home">
       ${BrandLogo({ size: 56 })}</button>
     <nav class="site-nav" aria-label="Main">
@@ -3426,8 +3516,8 @@ const SiteHeader = () => {
         ${I.cart}<span class="count">${count}</span></button>` : ''}
       ${ThemeSwitch({ className: 'site-theme' })}
       ${signedIn()
-        ? `<button class="avatar avatar-sm only-lg" data-act="go" data-route="profile" aria-label="Your account">${esc(initials(S.me.user.name))}</button>`
-        : `<button class="btn btn-secondary btn-sm" data-act="go" data-route="signin">Sign in</button>`}
+        ? `<button class="avatar avatar-sm" data-act="go" data-route="profile" aria-label="Your account">${esc(initials(S.me.user.name))}</button>`
+        : `<button class="btn btn-primary btn-sm site-signin" data-act="go" data-route="signin">Sign in</button>`}
     </div>
   </div></header>`;
 };
@@ -3508,6 +3598,7 @@ function render(fresh = false) {
   if (document.body?.style) document.body.style.overflow = S.sheet ? 'hidden' : '';
   /* Maps are drawn once the markup they attach to is on the page. */
   paintMaps();
+  bindCravingStrip();
   if (S.route === 'menu') filterMenuDOM();
   /* If this render put an active delivery on screen, the partner's position
      goes to the server while they carry it - and stops as soon as it is not
@@ -3625,16 +3716,18 @@ document.addEventListener('click', async (e) => {
     }
     case 'menuVeg': {
       S.menuVeg = a.veg || 'all';
-      document.querySelectorAll('.ee-veg-pills [data-veg]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.veg === S.menuVeg)));
+      document.querySelectorAll('[data-act="menuVeg"][data-veg]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.veg === S.menuVeg)));
       filterMenuDOM();
+      liquidSync(); /* move the sliding pill to the new choice */
       break;
     }
     case 'menuClear': {
       S.menuQuery = ''; S.menuVeg = 'all';
       const q = document.querySelector('[data-menu-search]');
-      if (q) q.value = '';
-      document.querySelectorAll('.ee-veg-pills [data-veg]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.veg === 'all')));
+      document.querySelectorAll('[data-menu-search]').forEach((el) => { el.value = ''; });
+      document.querySelectorAll('[data-act="menuVeg"][data-veg]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.veg === 'all')));
       filterMenuDOM();
+      liquidSync(); /* move the sliding pill to the new choice */
       break;
     }
     case 'bump': bump(+a.i, +a.d); break;
@@ -4272,6 +4365,8 @@ document.addEventListener('input', (e) => {
   const ms = e.target.closest?.('[data-menu-search]');
   if (ms) {
     S.menuQuery = ms.value;
+    /* the top search and the bottom dock's search stay in step */
+    document.querySelectorAll('[data-menu-search]').forEach((el) => { if (el !== ms) el.value = ms.value; });
     filterMenuDOM();
     return;
   }
