@@ -33,7 +33,7 @@ import { startSiteSync, applyToDocument, liveBanners, linkAttrs } from '../../pa
 import { ThemeSwitch, bindThemeSwitch } from '../../packages/ui/theme-switch.js';
 import { initLiquid, liquidSync } from '../../packages/ui/liquid.js';
 import { brandingFor } from '../../packages/data/college-branding.js';
-import { FoodShuffle, CravingStrip, syncFoodShuffle } from '../../packages/ui/food-shuffle.js';
+import { HeroFood, CravingStrip, bindCravingStrip } from '../../packages/ui/food-shuffle.js';
 
 restoreTheme();
 /* The light/dark switch in the header is the site's one theme control. */
@@ -759,7 +759,7 @@ function CraveHero({ photos = heroPhotos(), extra = '', homeTitle = '' } = {}) {
   const b = chosenBrand();
   const bg = b?.backdrop;
   const c = homeTitle && homeTitle !== HOME_DEFAULT_TITLE ? { title: esc(homeTitle), body: '' } : heroCopy();
-  return `<section class="rh-hero fs-host${bg ? ' has-backdrop' : ''}" ${b?.college ? `data-college="${esc(b.college)}"` : ''}>
+  return `<section class="rh-hero${bg ? ' has-backdrop' : ''}" ${b?.college ? `data-college="${esc(b.college)}"` : ''}>
     ${bg ? `<img class="rh-backdrop" src="${esc(bg.src)}" alt="" style="object-position:${esc(bg.position || '70% 40%')}" decoding="async">` : ''}
     <div class="rh-copy">
       ${heroChip()}
@@ -768,7 +768,7 @@ function CraveHero({ photos = heroPhotos(), extra = '', homeTitle = '' } = {}) {
       <button class="rh-cta" data-act="go" data-route="cafes">${Ico(I.store, 24)}<span>Browse Cafés</span><span class="rh-cta-arrow" aria-hidden="true">→</span></button>
       ${extra}
     </div>
-    <div class="rh-food">${FoodShuffle(photos)}</div>
+    <div class="rh-food">${HeroFood(photos[0])}</div>
   </section>`;
 }
 
@@ -3572,7 +3572,7 @@ function render(fresh = false) {
   if (document.body?.style) document.body.style.overflow = S.sheet ? 'hidden' : '';
   /* Maps are drawn once the markup they attach to is on the page. */
   paintMaps();
-  syncFoodShuffle();
+  bindCravingStrip();
   if (S.route === 'menu') filterMenuDOM();
   /* If this render put an active delivery on screen, the partner's position
      goes to the server while they carry it - and stops as soon as it is not
