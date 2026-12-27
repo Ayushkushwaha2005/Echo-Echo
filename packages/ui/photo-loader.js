@@ -18,17 +18,20 @@ export const MAX_AHEAD = 6;
    Over HTTP/2 every photo shares it, so all of them would wait until the browser
    notices (10-20 s). They are asked for again on another connection instead.
    A slow network still brings bytes, so it is never mistaken for a frozen one. */
-export const QUIET_MS = 4000;
+export const QUIET_MS = 2000;
 /* Off-screen photos wait for the scroll to pause this long. */
 const SETTLE_MS = 120;
+/* A photo a fling carries across the screen faster than this is not asked for. */
+const GLANCE_MS = 100;
 /* A failed photo is asked for again after 1.5, 3, 6, 12 and 24 s; then its
    preview stays until the connection returns or the page is opened again. */
 const RETRY_MS = 1500;
 const TRIES = 6;
 
-/* src -> the loaded Image. Holding it keeps the browser's copy alive. */
+/* src -> { img, url }: the photo as downloaded, drawn from memory. Asking the
+   browser for it again by its address could wait on the frozen connection. */
 const loaded = new Map();
-export const photoLoaded = (src) => loaded.has(src);
+export const photoLoaded = (src) => loaded.get(src)?.url || null;
 
 /* Which photos to fetch next, best first. `tiles` are { src, top, bottom }
    relative to the viewport; ones on screen come before any that are not, and
@@ -57,6 +60,7 @@ export function pickFile(srcset, sizes, { density = 1, matches = () => false } =
 
 export function startPhotoLoader(root) {
   if (!root || typeof MutationObserver !== 'function') return;
+  const since = new WeakMap();  /* tile -> when it came on screen */
   const near = new Set();       /* tiles within a few screens of the viewport */
   const active = new Map();     /* src -> the AbortController of its download */
   const tries = new Map();
@@ -104,26 +108,30 @@ export function startPhotoLoader(root) {
     active.set(src, ctl);
     if (active.size === 1) listen();
     let img = null;
+    let url = null;
     try {
       /* Without cookies a request travels on a connection of its own: the spare. */
       const r = await fetch(file, { credentials: spare ? 'omit' : 'same-origin', signal: ctl.signal });
       if (!r.ok) throw new Error(String(r.status));
+      const bytes = [];
       for (const body = r.body.getReader(); ;) {
-        const { done } = await body.read();
+        const { done, value } = await body.read();
         if (active.get(src) !== ctl) return;
         heard();
         if (done) break;
+        bytes.push(value);
       }
-      /* It is in the browser's cache now; the image is read from there. */
+      url = URL.createObjectURL(new Blob(bytes, { type: r.headers.get('content-type') || 'image/webp' }));
       img = new Image();
-      await new Promise((ok, no) => { img.onload = ok; img.onerror = no; img.src = file; });
+      await new Promise((ok, no) => { img.onload = ok; img.onerror = no; img.src = url; });
     } catch { img = null; }
-    if (active.get(src) !== ctl) return;
+    if (!img && url) URL.revokeObjectURL(url);
+    if (active.get(src) !== ctl) { if (img) URL.revokeObjectURL(url); return; }
     active.delete(src);
     listen();
     if (img) {
-      loaded.set(src, img);
-      tilesOf(src).forEach((t) => show(t, file));
+      loaded.set(src, { img, url });
+      tilesOf(src).forEach((t) => show(t, url));
     } else {
       const n = (tries.get(src) || 0) + 1;
       tries.set(src, n);
@@ -139,7 +147,7 @@ export function startPhotoLoader(root) {
     for (const el of near) {
       if (!el.isConnected || !el.dataset.photo) { near.delete(el); continue; }
       const src = el.dataset.photo;
-      if (loaded.has(src)) { show(el, fileOf(el)); continue; }
+      if (loaded.has(src)) { show(el, photoLoaded(src)); continue; }
       if (resting.has(src)) continue;
       const r = el.getBoundingClientRect();
       tiles.push({ src, el, top: r.top, bottom: r.bottom });
@@ -148,11 +156,17 @@ export function startPhotoLoader(root) {
        Otherwise what has begun is left to finish, a redraw of the screen included. */
     const height = window.innerHeight;
     const onScreen = (t) => t.bottom > 0 && t.top < height;
-    if (tiles.some((t) => onScreen(t) && !active.has(t.src))) {
+    const now = performance.now();
+    for (const t of tiles) {
+      if (!onScreen(t)) since.delete(t.el);
+      else if (!since.has(t.el)) since.set(t.el, now);
+    }
+    const passing = (t) => scrolling && now - since.get(t.el) < GLANCE_MS;
+    if (tiles.some((t) => onScreen(t) && !active.has(t.src) && !passing(t))) {
       for (const src of [...active.keys()]) if (!tiles.some((t) => t.src === src && onScreen(t))) stop(src);
     }
     const busy = active.size;
-    const waiting = tiles.filter((t) => !active.has(t.src));
+    const waiting = tiles.filter((t) => !active.has(t.src) && !passing(t));
     for (const src of nextPhotos(waiting, height, busy, scrolling)) {
       fetchPhoto(src, waiting.find((t) => t.src === src).el);
     }

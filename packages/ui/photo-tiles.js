@@ -52,11 +52,11 @@ export const dishMono = (name) => {
 };
 /* `sizes` is how wide the frame is drawn, for the browser's pick. With `defer`
    the tile starts as its preview and packages/ui/photo-loader.js fetches the
-   photo when its turn comes; one already loaded is drawn directly. */
+   photo when its turn comes; one already loaded is drawn from memory. */
 export const DishTile = (i, assetUrl, { cafe, sizes = '92px', defer = false } = {}) => {
   const ph = dishImage(i, assetUrl, cafe);
-  const wait = defer && ph?.preview && !photoLoaded(ph.src);
-  const source = !ph ? '' : wait
+  const ready = defer && ph?.preview ? photoLoaded(ph.src) : null;
+  const source = !ph ? '' : ready ? `src="${ready}"` : defer && ph.preview
     ? `src="${ph.preview}" data-photo="${esc(ph.src)}" data-srcset="${esc(ph.srcset)}" data-sizes="${esc(sizes)}"`
     : `${ph.srcset ? `sizes="${esc(sizes)}" srcset="${esc(ph.srcset)}" ` : ''}src="${esc(ph.src)}"`;
   const lazy = defer && ph?.preview ? '' : ' loading="lazy"';
