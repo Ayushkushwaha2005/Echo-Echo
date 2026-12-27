@@ -8,14 +8,12 @@
    college endorses or partners with ECHO ECHO.
 
    Rules:
-   * Branding appears only for a campus the student actually picked (their
-     profile campus, or the one chosen during sign-up). The default campus a
-     signed-out visitor browses is NOT a choice, so it gets the neutral look.
-   * `backdrop` is null until the owner approves a photograph for publication.
-     The Bidholi field photos (campus-field/, git-ignored) are still marked
-     "awaiting redaction review", so UPES has no backdrop yet and draws the
-     clean fallback wash. Add `{ src, position, alt }` here once one is approved
-     and published under /media/campus/.
+   * This release launches at UPES Bidholi, so the campus every visitor
+     browses (the server's first campus in service, until a student's own
+     profile campus says otherwise) gets its branding, signed in or not.
+     Another college gets its own entry here when it is onboarded.
+   * `backdrop` is a campus photograph published under /media/campus/, or
+     null, which draws the plain porcelain fallback.
    * A campus with no entry gets its own server-given name and the fallback.
      Never invent a logo or photo for a college.
 
@@ -23,13 +21,31 @@
    so this file adds no API field and changes no request.
    ========================================================================== */
 
+const PAGE = typeof location !== 'undefined' && /^https?:$/.test(location.protocol);
+const media = (name) => (PAGE ? `${location.origin}/media/${name}` : new URL(`../media/${name}`, import.meta.url).href);
+
 const COLLEGES = [
   {
     key: 'upes',
     match: (c) => /\bUPES\b|Petroleum and Energy Studies/i.test(`${c.collegeName || ''} ${c.name || ''}`),
     short: 'UPES',
     campuses: {
-      bidholi: { label: 'UPES Bidholi Campus', place: 'Bidholi, Dehradun', backdrop: null },
+      /* The owner-supplied hero picture "UPES Café with Mountain Views.png"
+         (27 Dec 2026), copied unchanged; the sandwich and ECHO ECHO cup are
+         part of it. Mountains on the left, the UPES building on the right. */
+      bidholi: {
+        label: 'UPES Bidholi Campus', place: 'Bidholi, Dehradun',
+        backdrop: {
+          approved: true,
+          src: media('campus/upes-bidholi-hero.png'),
+          srcset: `${media('campus/upes-bidholi-hero-960.webp')} 960w, ${media('campus/upes-bidholi-hero-1670.webp')} 1670w`,
+          width: 1670, height: 941, position: '50% 50%', withFood: true,
+          alt: 'A grilled sandwich and an ECHO ECHO iced coffee on a café table, with the UPES building and the mountains behind',
+        },
+        /* The Campus cafés page banner, cut from the owner-supplied "UPES
+           Campus Cafés and Storefronts.png" (27 Dec 2026). */
+        cafesBackdrop: { src: media('campus/upes-bidholi-cafes-banner.webp'), position: '72% 45%', alt: '' },
+      },
       kandoli: { label: 'UPES Kandoli Campus', place: 'Kandoli, Dehradun', backdrop: null },
     },
   },
@@ -49,6 +65,7 @@ export function brandingFor(campus) {
     label: own?.label || (college ? `${college.short} ${base} Campus` : `${base} Campus`),
     shortLabel: `${base} Campus`,
     place: own?.place || '',
-    backdrop: own?.backdrop || null,
+    backdrop: own?.backdrop?.approved ? own.backdrop : null,
+    cafesBackdrop: own?.cafesBackdrop || null,
   };
 }

@@ -22,7 +22,7 @@ import { followChanges } from '../../packages/data/live.js';
 import { esc, VegMark, StatusPill, I as KIT, toggleTheme, restoreTheme } from '../../packages/ui/kit.js';
 import { campusOption } from '../../packages/ui/campus-option.js';
 import { logo, mark, lockup } from '../../brand/logo.js';
-import { dishPhoto, heroPhotos, cafePhoto } from '../../packages/media/photos.js';
+import { dishPhoto, heroPhotos, heroFood, craveThumbs, cafeStorefront } from '../../packages/media/photos.js';
 import { onImageError, dishImage as dishImageFor, DishTile as DishTileFor, CafPhoto, hasCafPhoto } from '../../packages/ui/photo-tiles.js';
 import { mapPointChosen, mapPointAnswered, gpsPointPlaced, spotFromPick, destinationChosen, pickerCta } from '../../packages/ui/picker-state.js';
 import { deniedHelp } from '../../packages/data/geofix.js';
@@ -275,10 +275,10 @@ const campusLabel = () => {
   const c = signedIn() ? myProfile()?.campus : browseCampus();
   return c ? `UPES ${c.name.replace(/ Campus$/, '')}` : 'UPES';
 };
-/* The campus the student actually CHOSE (their profile, or the pick made
-   during sign-up). College branding is drawn only for this; the default
-   campus a signed-out visitor browses is not a choice. */
-const chosenCampus = () => myProfile()?.campus || (S.auth?.campusId ? campusById(S.auth.campusId) : null);
+/* The campus whose branding is drawn: the student's own campus, the one
+   picked during sign-up, otherwise the campus this visitor is browsing (the
+   launch campus, UPES Bidholi), so every visitor sees it before sign-in. */
+const chosenCampus = () => myProfile()?.campus || (S.auth?.campusId ? campusById(S.auth.campusId) : null) || browseCampus();
 const chosenBrand = () => brandingFor(chosenCampus());
 const campusOpen = () => !browseCampus() || browseCampus().available;
 /* The campus row as the SERVER described it. `available` is the server's
@@ -564,17 +564,15 @@ const HeroStat = (v, l) => `<div class="ec-stat"><div class="ec-stat-v">${v}</di
 
 /* Café card (redesign, Dec 2026): photo on top with a status pill over it,
    then name, today's status, fact chips and a clear call to action. */
-const CafCard = (c) => {
-  /* The whole café photo stays visible (never cropped): it is fitted inside
-     the card's frame, over a softened copy of itself, so Chai Garam's sign
-     and wall and Tulips' sign and counter are always shown complete. */
-  const ph = cafePhoto(c.slug, 2);
-  const whole = !!ph;
+const CafCard = (c, opts = {}) => {
+  const sf = opts.storefront ? cafeStorefront(c.slug) : null;
+  /* The reference's wide photo strip: the café's own photo, cropped (never
+     stretched) around its sign by the object-position in photos.js. */
   return `
   <button class="cafcard ec-card ${c.open || c.checking ? 'is-open' : 'closed'}" data-act="menu" data-caf="${c.id}">
-    <div class="ec-media${whole ? ' ec-media-whole' : ''}">
-      ${whole ? `<img class="ec-media-soft" src="${esc(ph.src)}" alt="" aria-hidden="true" loading="lazy" decoding="async" data-fallback="hide">` : ''}
-      ${hasCafPhoto(c) ? CafPhoto(c, { slot: ph ? ph.width / ph.height : 2, sizes: [100, 50, 50] })
+    <div class="ec-media${sf ? ' ec-media-storefront' : ''}">
+      ${sf ? `<div class="cafphoto"><img src="${esc(sf.src)}" alt="${esc(sf.alt)}" width="${sf.width}" height="${sf.height}" style="object-position:${esc(sf.position)}" loading="lazy" decoding="async" data-fallback></div>`
+        : hasCafPhoto(c) ? CafPhoto(c, { slot: 3, sizes: [100, 50, 50] })
         : `<div class="ec-mark" style="background:${c.heroBg}"><div class="cafmark" style="background:${c.markBg}" aria-hidden="true">${esc(c.mark)}</div></div>`}
       <span class="ec-status ${c.open ? 'is-open' : c.checking ? 'is-checking' : ''}"><i></i>${c.checking ? 'Checking' : c.open ? 'Open now' : 'Closed'}</span>
     </div>
@@ -751,7 +749,7 @@ function heroCopy() {
   if (h.heading && h.heading !== HERO_DEFAULT_HEADING) {
     return { title: `${esc(h.heading)}${h.headingAccent ? ` <span class="rh-sorted">${esc(h.headingAccent)}.${SPARKS}</span>` : ''}`, body: h.body };
   }
-  return { title: `That campus<br> craving? <span class="rh-sorted">Sorted.${SPARKS}</span>`,
+  return { title: `That campus<br> craving? <span class="rh-sorted">Sorted${SPARKS}</span>`,
     body: 'Your favourite campus bites, delivered by a fellow student or ready for pickup.' };
 }
 
@@ -760,20 +758,28 @@ function CraveHero({ photos = heroPhotos(), extra = '', homeTitle = '' } = {}) {
   const bg = b?.backdrop;
   const c = homeTitle && homeTitle !== HOME_DEFAULT_TITLE ? { title: esc(homeTitle), body: '' } : heroCopy();
   return `<section class="rh-hero${bg ? ' has-backdrop' : ''}" ${b?.college ? `data-college="${esc(b.college)}"` : ''}>
-    ${bg ? `<img class="rh-backdrop" src="${esc(bg.src)}" alt="" style="object-position:${esc(bg.position || '70% 40%')}" decoding="async">` : ''}
+    ${bg ? `<img class="rh-backdrop" src="${esc(bg.src)}"${bg.srcset ? ` srcset="${esc(bg.srcset)}" sizes="(max-width: 1023px) 100vw, 1240px"` : ''}
+      ${bg.width ? `width="${bg.width}" height="${bg.height}"` : ''} alt="${bg.withFood ? esc(bg.alt || '') : ''}" style="object-position:${esc(bg.position || '70% 40%')}" decoding="async" fetchpriority="high">` : ''}
     <div class="rh-copy">
       ${heroChip()}
       <h1 class="rh-title">${c.title}</h1>
       ${c.body ? `<p class="rh-lede">${esc(c.body)}</p>` : ''}
       <button class="rh-cta" data-act="go" data-route="cafes">${Ico(I.store, 24)}<span>Browse Cafés</span><span class="rh-cta-arrow" aria-hidden="true">→</span></button>
+      ${signedIn() ? '' : `<button type="button" class="rh-signin" data-act="go" data-route="signin">Sign in with your student email ID <span aria-hidden="true">→</span></button>`}
       ${extra}
     </div>
-    <div class="rh-food">${HeroFood(photos[0])}</div>
+    ${bg?.withFood ? '' : `<div class="rh-food">${HeroFood(photos[0]?.name === 'Featured' ? photos[0] : heroFood())}</div>`}
   </section>`;
 }
 
-/* The food collage beside the sign-in forms. */
-const AuthArt = () => `<div class="ee-auth-art" aria-hidden="true">
+/* The food collage beside the sign-in forms. With { photo: true } (the
+   welcome and student-email screens) it shows the owner-supplied picture
+   "Campus Café Cravings Feast.png" (27 Dec 2026) instead. */
+const AUTH_PHOTO = new URL('../../packages/media/hero/auth-feast.webp', import.meta.url).href;
+const AUTH_PHOTO_SM = new URL('../../packages/media/hero/auth-feast-720.webp', import.meta.url).href;
+const AuthArt = (opts = {}) => opts.photo ? `<div class="ee-auth-art ee-auth-photo" aria-hidden="true">
+    <img class="ee-auth-a" src="${AUTH_PHOTO}" srcset="${AUTH_PHOTO_SM} 720w, ${AUTH_PHOTO} 1254w" sizes="(max-width: 1023px) 100vw, 50vw" width="1254" height="1254" alt="" decoding="async" fetchpriority="high">
+  </div>` : `<div class="ee-auth-art" aria-hidden="true">
     ${plateSrc('Kulhad Tea') ? `<img class="ee-auth-a" src="${esc(plateSrc('Kulhad Tea'))}" alt="" decoding="async" data-fallback="hide">` : ''}
     ${plateSrc('Cold Coffee') ? `<img class="ee-auth-b" src="${esc(plateSrc('Cold Coffee'))}" alt="" decoding="async" loading="lazy" data-fallback="hide">` : ''}
     ${plateSrc('Cheese Fries') ? `<img class="ee-auth-c" src="${esc(plateSrc('Cheese Fries'))}" alt="" decoding="async" loading="lazy" data-fallback="hide">` : ''}
@@ -798,7 +804,7 @@ function ScrWelcome() {
   return `<div class="screen welcome ee-welcome">
     <div class="pad cb-wrap">${CraveHero({ photos: plates })}</div>
     <div class="pad ee-after">
-      ${CravingStrip(plates)}
+      ${CravingStrip(craveThumbs())}
       ${FeatureStrip()}
       ${PicksBlock(cafs)}
       ${f.deliverPromo ? DeliverBand() : ''}
@@ -820,7 +826,7 @@ function ScrSignin() {
       <span class="role-cta">${cta}<span class="role-arrow" aria-hidden="true">→</span></span>
     </${attrs.href ? 'a' : 'button'}>`;
   return `<div class="screen no-nav role-screen ee-auth">
-    ${AuthArt()}
+    ${AuthArt({ photo: true })}
     <div class="role-wrap ee-auth-form">
       <div class="role-head">
         <h1 class="role-heading">Welcome to ${BRAND}</h1>
@@ -966,7 +972,7 @@ const studentDomain = () => (S.providers?.student_email?.domains || ['stu.upes.a
 function ScrObEmail() {
   const a = S.auth;
   return `<div class="screen no-nav ee-auth">
-    ${AuthArt()}
+    ${AuthArt({ photo: true })}
     <div class="ee-auth-form">
     ${TopBar('', { back: 'ob-campus' })}
     <form class="pad stack g5 enter" data-form="email" style="padding-top:var(--s-3)">
@@ -1336,7 +1342,7 @@ function ScrHome() {
   return `<div class="screen">
     <div class="pad cb-wrap">
       ${CraveHero({ homeTitle: cfg.home.title, extra: campusOpen() ? `<div class="rh-spot">${LocLine()}</div>` : `<span class="t-sm t-strong">${esc(browseCampus().name)}</span>` })}
-      ${campusOpen() ? CravingStrip(heroPhotos()) : ''}
+      ${campusOpen() ? CravingStrip(craveThumbs()) : ''}
       ${FeatureStrip()}
     </div>
 
@@ -1480,15 +1486,16 @@ function ScrCafes() {
   const preps = cafs.map((c) => c.prep_minutes).filter(Boolean);
   const avgPrep = preps.length ? Math.round(preps.reduce((a, b) => a + b, 0) / preps.length) : null;
   const stat = (ico, v, l) => `<div class="ec-stat"><span class="ec-stat-ico">${ico}</span><div class="ec-stat-v">${v}</div><div class="ec-stat-l">${l}</div></div>`;
-  const bg = chosenBrand()?.backdrop;
+  /* This page's own campus banner (the home hero picture stays on Home). */
+  const bg = chosenBrand()?.cafesBackdrop || null;
   const step = (n, ico, t, d) => `<div class="ec-step"><div class="ec-step-ico">${Ico(ico, 22)}</div>
       <div class="ec-step-n">Step ${n}</div><div class="ec-step-t">${t}</div><p class="ec-step-d">${d}</p></div>`;
   return `<div class="screen">
     <div class="pad enter">
       <header class="ec-hero${bg ? ' has-backdrop' : ''}">
-        ${bg ? `<img class="rh-backdrop" src="${esc(bg.src)}" alt="" style="object-position:${esc(bg.position || '70% 40%')}" decoding="async">` : ''}
+        ${bg ? `<img class="rh-backdrop" src="${esc(bg.src)}"${bg.srcset ? ` srcset="${esc(bg.srcset)}" sizes="100vw"` : ''} alt="" style="object-position:${esc(bg.position || '70% 40%')}" decoding="async">` : ''}
         <div class="ec-hero-copy">
-          <div class="ec-hero-kicker">${Ico(I.pin, 14)}${esc(chosenBrand()?.shortLabel || campus?.name || 'Campus')}</div>
+          <div class="ec-hero-kicker">${Ico(I.pin, 14)}${esc(chosenBrand()?.label || campus?.name || 'Campus')}</div>
           <h1 class="ec-hero-title">Campus cafés</h1>
           <p class="ec-hero-sub">${S.fulfilment === 'pickup' ? 'Order ahead and pick up from the counter.' : 'Order from any café on campus. A fellow student brings it to your spot.'}</p>
         </div>
@@ -1508,7 +1515,7 @@ function ScrCafes() {
       </div>` : ''}
       <div class="ec-layout"><div class="ec-main">
       ${!vs ? Loading('Loading cafés') : !vs.ok ? Problem(vs.e)
-        : shown.length ? `<div class="ec-grid">${shown.map(CafCard).join('')}</div>`
+        : shown.length ? `<div class="ec-grid">${shown.map((c) => CafCard(c, { storefront: true })).join('')}</div>`
         : cafs.length ? `<div class="empty"><div class="empty-art">${Ico(I.clock, 34)}</div><div class="t-h2">No café is open right now.</div>
              <p class="t-sm muted">You can still look through every menu.</p>
              <button class="btn btn-secondary btn-sm" data-act="caffilter" data-f="all" style="margin-top:12px">Show all cafés</button></div>`
@@ -1537,12 +1544,15 @@ function ScrMenu() {
   const items = r.v.items || [];
   const cats = [...new Set(items.map(sectionFor))];
   const count = cartCount();
-  const photo = hasCafPhoto(c);
+  /* The header shows the café's storefront picture when there is one. */
+  const sf = cafeStorefront(c.slug);
+  const photo = !!sf || hasCafPhoto(c);
   return `<div class="screen ee-menu">
     <!-- The café's photo sits behind a wash of the page colour, so the name
          and status keep full contrast in both themes. -->
     <div class="ee-menuhero${photo ? ' has-photo' : ''}" style="--hero-tint:${c.heroBg}">
-      ${photo ? CafPhoto(c, { slot: 3, sizes: [100, 100, 100], eager: true, cls: 'cafphoto ee-menuhero-bg' }) : ''}
+      ${sf ? `<div class="cafphoto ee-menuhero-bg"><img src="${esc(sf.src)}" alt="${esc(sf.alt)}" width="${sf.width}" height="${sf.height}" style="object-position:${esc(sf.headerPosition)}" decoding="async" fetchpriority="high" data-fallback></div>`
+        : photo ? CafPhoto(c, { slot: 3, sizes: [100, 100, 100], eager: true, cls: 'cafphoto ee-menuhero-bg' }) : ''}
       <div class="ee-menuhero-in">
         <div class="ee-menuhero-text">
           <button class="ee-back" data-act="go" data-route="cafes" aria-label="Back to all cafés">${I.back}<span>All cafés</span></button>
@@ -1600,9 +1610,25 @@ function ScrMenu() {
     <aside class="only-lg ee-menu-cart">${CartSummary()}</aside>
     </div>
 
-    ${count ? CartBar() : ''}
+    ${items.length ? MenuDock(c, count) : count ? CartBar() : ''}
   </div>`;
 }
+
+/* The menu's bottom dock: search, the dietary filter and the cart, always in
+   reach while scrolling. It reuses the same inputs and actions as the
+   controls at the top of the menu. */
+const MenuDock = (c, count) => `<div class="ee-menudock" role="region" aria-label="Menu tools">
+    <label class="ee-dock-search"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+      <input type="search" data-menu-search placeholder="Search ${esc(c.name)}" value="${esc(S.menuQuery || '')}" aria-label="Search dishes"></label>
+    <div class="ee-dock-veg" role="group" aria-label="Dietary filter">
+      <button type="button" data-act="menuVeg" data-veg="all" aria-pressed="${(S.menuVeg || 'all') === 'all'}">All</button>
+      <button type="button" data-act="menuVeg" data-veg="veg" aria-pressed="${S.menuVeg === 'veg'}" aria-label="Veg"><span class="ee-dot-veg"></span><span class="ee-dock-lbl">Veg</span></button>
+      <button type="button" data-act="menuVeg" data-veg="nonveg" aria-pressed="${S.menuVeg === 'nonveg'}" aria-label="Non-veg"><span class="ee-dot-nonveg"></span><span class="ee-dock-lbl">Non-veg</span></button>
+    </div>
+    <button type="button" class="ee-dock-cart${count ? ' has-items' : ''}" data-act="go" data-route="cart" aria-label="${count ? `View cart, ${count} item${count === 1 ? '' : 's'}, ${money(cartSubtotal())}` : 'Cart is empty'}">
+      ${Ico(I.cart, 22)}${count ? `<span class="ee-dock-count">${count}</span>` : ''}
+    </button>
+  </div>`;
 
 /* ===================== STUDENT: cart / checkout ========================= */
 function ScrCart() {
@@ -3690,16 +3716,18 @@ document.addEventListener('click', async (e) => {
     }
     case 'menuVeg': {
       S.menuVeg = a.veg || 'all';
-      document.querySelectorAll('.ee-veg-pills [data-veg]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.veg === S.menuVeg)));
+      document.querySelectorAll('[data-act="menuVeg"][data-veg]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.veg === S.menuVeg)));
       filterMenuDOM();
+      liquidSync(); /* move the sliding pill to the new choice */
       break;
     }
     case 'menuClear': {
       S.menuQuery = ''; S.menuVeg = 'all';
       const q = document.querySelector('[data-menu-search]');
-      if (q) q.value = '';
-      document.querySelectorAll('.ee-veg-pills [data-veg]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.veg === 'all')));
+      document.querySelectorAll('[data-menu-search]').forEach((el) => { el.value = ''; });
+      document.querySelectorAll('[data-act="menuVeg"][data-veg]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.veg === 'all')));
       filterMenuDOM();
+      liquidSync(); /* move the sliding pill to the new choice */
       break;
     }
     case 'bump': bump(+a.i, +a.d); break;
@@ -4337,6 +4365,8 @@ document.addEventListener('input', (e) => {
   const ms = e.target.closest?.('[data-menu-search]');
   if (ms) {
     S.menuQuery = ms.value;
+    /* the top search and the bottom dock's search stay in step */
+    document.querySelectorAll('[data-menu-search]').forEach((el) => { if (el !== ms) el.value = ms.value; });
     filterMenuDOM();
     return;
   }
