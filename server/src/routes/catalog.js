@@ -78,20 +78,20 @@ export default async function catalogRoutes(app) {
   });
 
   app.get('/vendors/:id/menu', async (req) => {
-    const v = await one(`SELECT * FROM vendor WHERE id = $1`, [req.params.id]);
-    if (!v) throw NotFound('No such cafeteria');
-    /* Staff see unavailable and archived rows; customers do not. */
-    const privileged = req.actor && (
-      req.actor.vendorIds.includes(v.id) ||
+    /* Staff see unavailable and archived rows; customers do not. The café and
+       its items are asked for together: one database round trip, not two. */
+    const privileged = !!req.actor && (
+      req.actor.vendorIds.includes(String(req.params.id).toLowerCase()) ||
       can(req.actor, 'menu.read'));
-    const { rows } = await q(
+    const [v, { rows }] = await Promise.all([one(`SELECT * FROM vendor WHERE id = $1`, [req.params.id]), q(
       `SELECT i.id, i.revision, i.name, i.description, i.price_paise, i.veg, i.prep_minutes,
               i.tags, i.aliases, i.available, i.active, i.photo_asset,
               i.category_id, c.name AS category,
               ${RATING} r.item_id = i.id AND NOT r.hidden) AS rating
          FROM menu_item i LEFT JOIN category c ON c.id = i.category_id
         WHERE i.vendor_id = $1 AND ($2::boolean OR i.active)
-        ORDER BY c.sort NULLS LAST, i.name`, [v.id, !!privileged]);
+        ORDER BY c.sort NULLS LAST, i.name`, [req.params.id, privileged])]);
+    if (!v) throw NotFound('No such cafeteria');
     return { vendor: { ...v, ...withStatus(v) }, items: rows.map(shapeRating) };
   });
 
