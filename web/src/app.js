@@ -357,7 +357,9 @@ function go(route, params = {}, { history: mode = 'push' } = {}) {
      Fetched once and reused; it changes only when an admin changes it. */
   if (['cart', 'checkout'].includes(route)) needPricing();
   if (route === 'menu' && params.caf && params.caf !== S.params.caf) { S.menuQuery = ''; S.menuVeg = 'all'; }
-  if (route === 'menu' && params.caf) drop(`menu:${params.caf}`);
+  /* The menu already in hand (or the one this browser was given last time) is
+     shown at once while the server is asked again; see needMenu. */
+  if (route === 'menu' && params.caf) refreshMenu(params.caf);
   if (['join', 'profile', 'partner'].includes(route)) { drop('me'); S.joinError = ''; }
   if (route === 'partner') drop('partner');
   S.route = route; S.params = params; S.sheet = null;
@@ -633,7 +635,7 @@ const ItemRow = (m, vendor) => {
       ${!available
         ? `<span class="item-add item-add-off">Sold out</span>`
         : !vendor.open
-          ? `<span class="item-add item-add-off">Closed</span>`
+          ? `<span class="item-add item-add-off">${vendor.checking ? 'Checking' : 'Closed'}</span>`
           : inCart
             ? `<div class="qty" style="position:absolute;bottom:-10px;left:50%;transform:translateX(-50%)"><button data-act="step" data-item="${m.id}" data-d="-1" aria-label="Remove one">−</button><span>${inCart}</span><button data-act="step" data-item="${m.id}" data-d="1" aria-label="Add one">+</button></div>`
             : `<button class="item-add" data-act="add" data-item="${m.id}">Add</button>`}
@@ -1151,6 +1153,51 @@ const rememberedCafes = () => {
   } catch { return null; }
 };
 const checking = (r) => ({ ...r, checking: true, vendors: r.vendors.map((v) => ({ ...v, checking: true })) });
+/* Menus, the same way: opening a café used to throw away the menu already
+   fetched and wait for the server again, every time (and 25-50 s when it was
+   asleep). Now the menu in hand, or the last one this browser was given, is
+   drawn at once and asked for again behind it. A remembered menu is marked
+   `checking`: whether the café is open says "Checking", and nothing is added to
+   the cart until the server's own prices and sold-out items have arrived. The
+   Cafés screen asks for each café's menu ahead of the tap. */
+const MENUS_KEY = 'echo.menus';
+const MENUS_KEPT_FOR = 7 * 86_400_000;
+const MENU_MAX_AGE = 60_000;
+const menuChecking = (m) => ({ ...m, checking: true, vendor: { ...m.vendor, checking: true } });
+const rememberedMenus = () => {
+  try { const all = JSON.parse(localStorage.getItem(MENUS_KEY)); return all && typeof all === 'object' ? all : {}; } catch { return {}; }
+};
+const rememberMenu = (id, m) => {
+  /* Only the menu a customer sees: a staff view (archived rows) stays in memory. */
+  if (!m?.vendor || !Array.isArray(m.items) || m.items.some((i) => i.active === false)) return;
+  try {
+    const all = rememberedMenus(), now = Date.now();
+    all[id] = { at: now, m };
+    for (const k of Object.keys(all)) if (!(now - all[k]?.at < MENUS_KEPT_FOR)) delete all[k];
+    localStorage.setItem(MENUS_KEY, JSON.stringify(all));
+  } catch { /* storage blocked or full */ }
+};
+const loadMenu = (id) => quad.menu(id).then((m) => { rememberMenu(id, m); return m; });
+const seedMenu = (id) => {
+  const key = `menu:${id}`;
+  if (key in cache) return;
+  const kept = rememberedMenus()[id];
+  if (kept?.m?.vendor && Array.isArray(kept.m.items) && Date.now() - kept.at < MENUS_KEPT_FOR) keep(key, menuChecking(kept.m), kept.at);
+};
+const needMenu = (id) => { seedMenu(id); return need(`menu:${id}`, () => loadMenu(id)); };
+const refreshMenu = (id) => { seedMenu(id); revalidate(`menu:${id}`, () => loadMenu(id), MENU_MAX_AGE, menuChecking); };
+const menuAsked = {};
+const prefetchMenus = (vendors) => setTimeout(() => {
+  for (const v of vendors || []) {
+    const key = `menu:${v.id}`;
+    if (!v.id || (key in cache && !cache[key].v?.checking) || inflight[key] || Date.now() - (menuAsked[v.id] || 0) < MENU_MAX_AGE) continue;
+    menuAsked[v.id] = Date.now();
+    seedMenu(v.id);
+    inflight[key] = loadMenu(v.id)
+      .then((m) => keep(key, m), () => {})
+      .finally(() => { delete inflight[key]; if (S.route === 'menu' && S.params.caf === v.id) render(); });
+  }
+}, 0);
 /* Outlets are listed per campus, and which campus is only known once boot
    has read /campuses and /auth/me. Asking before that fetched the unscoped
    list, threw it away and asked again: one wasted round trip per visit.
@@ -1188,12 +1235,12 @@ const refreshCafes = async ({ fresh: pastEdge = false, withMenu = true } = {}) =
     let menuMoved = false;
     if (withMenu && S.route === 'menu' && S.params.caf) {
       const key = `menu:${S.params.caf}`;
-      const menu = await quad.menu(S.params.caf);
-      menuMoved = !!cache[key]?.ok && JSON.stringify(cache[key].v.items) !== JSON.stringify(menu.items);
-      if (menuMoved) keep(key, menu);
+      const menu = await loadMenu(S.params.caf);
+      menuMoved = !cache[key]?.ok || !!cache[key].v.checking || JSON.stringify(cache[key].v.items) !== JSON.stringify(menu.items);
+      /* The café's own status came with it, so the menu is kept, not dropped and asked again. */
+      if (menuMoved || !same) keep(key, menu);
     }
     if (same && !menuMoved) return;
-    if (!same && !menuMoved && S.route === 'menu') drop(`menu:${S.params.caf}`);
     render();
   } catch { /* offline: the next tick tries again */ }
 };
@@ -1473,6 +1520,7 @@ function ActiveOrderCard(o) {
 /* ===================== STUDENT: cafés + menu ============================ */
 function ScrCafes() {
   const vs = needVendors();
+  if (vs?.ok) prefetchMenus(vs.v.vendors);
   const cafs = vs?.ok ? vs.v.vendors.map(cafVM) : [];
   const open = cafs.filter((c) => c.open).length;
   const campus = browseCampus();
@@ -1537,9 +1585,9 @@ function ScrCafes() {
 
 function ScrMenu() {
   const id = S.params.caf;
-  const r = need(`menu:${id}`, () => quad.menu(id));
+  const r = needMenu(id);
   if (!r) return `<div class="screen">${TopBar('', { back: 'cafes' })}${Loading('Loading menu')}</div>`;
-  if (!r.ok) return `<div class="screen">${TopBar('', { back: 'cafes' })}${Problem(r.e)}</div>`;
+  if (!r.ok) return `<div class="screen">${TopBar('', { back: 'cafes' })}${Problem(r.e)}<div class="pad" style="text-align:center"><button class="btn btn-primary" data-act="menuRetry">Try again</button></div></div>`;
   const c = cafVM(r.v.vendor);
   const items = r.v.items || [];
   const cats = [...new Set(items.map(sectionFor))];
@@ -3698,10 +3746,12 @@ document.addEventListener('click', async (e) => {
     }
     case 'add': {
       const r = cache[`menu:${S.params.caf}`];
+      if (r?.v?.checking) { toast('Checking the latest prices — try again in a moment'); break; }
       const it = r?.v?.items.find((m) => m.id === a.item);
       if (it) { addToCart(it, cafVM(r.v.vendor)); }
       break;
     }
+    case 'menuRetry': drop(`menu:${S.params.caf}`); render(); break;
     case 'openItem': {
       const r = cache[`menu:${S.params.caf}`];
       const it = r?.v?.items.find((m) => m.id === a.item);
@@ -3710,6 +3760,7 @@ document.addEventListener('click', async (e) => {
     }
     case 'addFromSheet': {
       const r = cache[`menu:${S.params.caf}`];
+      if (r?.v?.checking) { toast('Checking the latest prices — try again in a moment'); break; }
       const it = r?.v?.items.find((m) => m.id === a.item);
       if (it) { addToCart(it, cafVM(r.v.vendor)); setSheet(null); }
       break;
