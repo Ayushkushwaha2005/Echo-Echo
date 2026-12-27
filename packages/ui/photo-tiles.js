@@ -13,6 +13,7 @@
    ========================================================================== */
 import { esc } from './kit.js';
 import { cafePhoto, dishPhoto, REPLACED_UPLOADS } from '../media/photos.js';
+import { photoLoaded } from './photo-loader.js';
 
 /* Images that failed to load this session. render() rebuilds the DOM, so a
    broken photo is remembered and the next render draws the fallback (the
@@ -38,7 +39,7 @@ export function dishImage(m, assetUrl, cafe) {
     return imgOk(src) ? { src, alt: m.name, illustrative: false } : null;
   }
   const p = dishPhoto(m.name, cafe);
-  return p && imgOk(p.src) ? { src: p.src, thumb: p.thumb, srcset: p.srcset, position: p.position,
+  return p && imgOk(p.src) ? { src: p.src, thumb: p.thumb, srcset: p.srcset, position: p.position, preview: p.preview,
     alt: `Illustrative photo: ${p.alt}`, illustrative: true } : null;
 }
 
@@ -49,11 +50,18 @@ export const dishMono = (name) => {
   const words = String(name || '?').split(/\s+/).filter(Boolean);
   return (words.length > 1 ? words[0][0] + words[1][0] : words[0].slice(0, 2)).toUpperCase();
 };
-/* `sizes` is how wide the frame is drawn, for the browser's pick. */
-export const DishTile = (i, assetUrl, { cafe, sizes = '92px' } = {}) => {
+/* `sizes` is how wide the frame is drawn, for the browser's pick. With `defer`
+   the tile starts as its preview and packages/ui/photo-loader.js fetches the
+   photo when its turn comes; one already loaded is drawn directly. */
+export const DishTile = (i, assetUrl, { cafe, sizes = '92px', defer = false } = {}) => {
   const ph = dishImage(i, assetUrl, cafe);
+  const wait = defer && ph?.preview && !photoLoaded(ph.src);
+  const source = !ph ? '' : wait
+    ? `src="${ph.preview}" data-photo="${esc(ph.src)}" data-srcset="${esc(ph.srcset)}" data-sizes="${esc(sizes)}"`
+    : `${ph.srcset ? `sizes="${esc(sizes)}" srcset="${esc(ph.srcset)}" ` : ''}src="${esc(ph.src)}"`;
+  const lazy = defer && ph?.preview ? '' : ' loading="lazy"';
   return `<div class="item-thumb${ph ? ' has-photo' : ''}"><span class="dish-mono"${ph ? ' aria-hidden="true"' : ''}>${esc(dishMono(i.name))}</span>${ph
-    ? `<img class="thumb-photo" ${ph.srcset ? `sizes="${esc(sizes)}" srcset="${esc(ph.srcset)}" ` : ''}src="${esc(ph.src)}" alt="${esc(ph.alt)}" width="84" height="84"${ph.position ? ` style="object-position:${ph.position}"` : ''} loading="lazy" decoding="async" data-fallback>` : ''}</div>`;
+    ? `<img class="thumb-photo" ${source} alt="${esc(ph.alt)}" width="84" height="84"${ph.position ? ` style="object-position:${ph.position}"` : ''}${lazy} decoding="async" data-fallback>` : ''}</div>`;
 };
 
 /* The café's own photograph in a frame of aspect `slot`, over its tint and

@@ -47,6 +47,7 @@ const FILES = [
   ['unit', 'test/keep-warm.test.mjs'],
   ['unit', 'test/menu-photos.test.mjs'],
   ['unit', 'test/photo-tiles.test.mjs'],
+  ['unit', 'test/photo-loader.test.mjs'],
   ['unit', 'test/image-crop.test.mjs'],
   ['unit', 'test/site-origins.test.mjs'],
   ['unit', 'test/chat-loading.test.mjs'],
