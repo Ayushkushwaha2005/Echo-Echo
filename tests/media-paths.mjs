@@ -18,7 +18,7 @@
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { dirname, join, relative, basename } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { LIVE_MENU } from '../server/test/fixtures/live-menu.mjs';
+import { LIVE_MENU, LIVE_MENU_BY_CAFE } from '../server/test/fixtures/live-menu.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const dist = join(root, 'dist');
@@ -44,7 +44,7 @@ const cafes = [
 const html = [
   ...cafes.map((c) => tiles.CafPhoto(c)),
   ...cafes.map((c) => tiles.CafPhoto(c, { slot: 2, sizes: [100, 100, 45], eager: true, cls: 'cafphoto cafhero-photo' })),
-  ...LIVE_MENU.map(([name]) => tiles.DishTile({ name }, (id) => `/api/assets/${id}`)),
+  ...LIVE_MENU_BY_CAFE.map(([cafe, name]) => tiles.DishTile({ name }, (id) => `/api/assets/${id}`, { cafe })),
 ].join('\n');
 
 const urls = new Set();

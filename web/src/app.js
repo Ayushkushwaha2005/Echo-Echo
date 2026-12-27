@@ -470,8 +470,8 @@ function cafVM(v) {
    fails to load is dropped and its fallback mark or monogram shows. */
 document.addEventListener('error', onImageError, true);
 const assetUrl = (id) => quad.assetUrl(id);
-const dishImage = (m) => dishImageFor(m, assetUrl);
-const DishTile = (i) => DishTileFor(i, assetUrl);
+const dishImage = (m, cafe) => dishImageFor(m, assetUrl, cafe);
+const DishTile = (i, cafe, sizes) => DishTileFor(i, assetUrl, { cafe, sizes });
 
 /* The seed menus have no categories, and categories cannot be created over
    the API, so sections are derived from each dish's own tags. Display only. */
@@ -631,7 +631,7 @@ const ItemRow = (m, vendor) => {
       ${!available ? `<div class="t-xs" style="color:var(--warn);margin-top:6px">The counter has marked this out of stock.</div>` : ''}
     </div>
     <div class="item-thumbwrap">
-      <div class="item-tap" role="button" tabindex="-1" data-act="openItem" data-item="${esc(m.id)}" aria-hidden="true">${DishTile(m)}</div>
+      <div class="item-tap" role="button" tabindex="-1" data-act="openItem" data-item="${esc(m.id)}" aria-hidden="true">${DishTile(m, vendor.slug, '(max-width: 1023px) 92px, 320px')}</div>
       ${!available
         ? `<span class="item-add item-add-off">Sold out</span>`
         : !vendor.open
@@ -689,7 +689,7 @@ const BottomNav = () => {
    The approved Chai & Clay / Night Canteen layouts. Everything they show is
    the same live data the screens already read; the plates are the stock dish
    photos the menus already use. */
-const plateSrc = (name) => dishPhoto(name)?.src || '';
+const plateSrc = (name) => dishPhoto(name, 'chai-garam')?.src || '';
 
 /* Featured dishes from the published settings, as picture cards. A dish is
    shown only when its café is listed for this campus (as FeaturedBlock). */
@@ -701,7 +701,7 @@ function PicksBlock(cafs, heading, head = true) {
     ${head ? `<div class="ee-sechead"><h2 class="ee-h2">${esc(heading || site().featured.heading)}</h2>
       <button class="ee-link" data-act="go" data-route="cafes">All cafés →</button></div>` : ''}
     <div class="ee-picks-row">${dishes.map((d) => {
-      const src = d.photoAsset ? assetUrl(d.photoAsset) : plateSrc(d.name);
+      const src = dishImage({ name: d.name, photo_asset: d.photoAsset }, cafs.find((c) => c.id === d.vendorId)?.slug)?.src;
       return `<button class="ee-pick featured-dish" data-act="menu" data-caf="${esc(d.vendorId)}">
         <span class="ee-pick-text">
           <span class="ee-pick-name">${d.veg == null ? '' : VegMark(d.veg)}<span>${esc(d.name)}</span></span>
@@ -3468,7 +3468,7 @@ function Sheet() {
     const available = m.available !== false;
     const rating = ratingLabel(m.rating);
     body = `<div class="sheet-body stack g4 ee-dish-sheet">
-      <div class="ee-dish-hero">${DishTile(m)}</div>
+      <div class="ee-dish-hero">${DishTile(m, v.slug, '(max-width: 719px) 100vw, 640px')}</div>
       <div class="stack g2">
         <div class="row g2">
           ${m.veg === null || m.veg === undefined ? '' : VegMark(m.veg)}

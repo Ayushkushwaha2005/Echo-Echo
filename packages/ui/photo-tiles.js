@@ -12,7 +12,7 @@
    tile as it was before photos existed, never an empty box or a broken icon.
    ========================================================================== */
 import { esc } from './kit.js';
-import { cafePhoto, dishPhoto } from '../media/photos.js';
+import { cafePhoto, dishPhoto, REPLACED_UPLOADS } from '../media/photos.js';
 
 /* Images that failed to load this session. render() rebuilds the DOM, so a
    broken photo is remembered and the next render draws the fallback (the
@@ -28,16 +28,18 @@ export function onImageError(e) {
   (img.closest('picture') || img).remove();
 }
 
-/* A dish's photo: the counter's own upload when there is one, otherwise a
-   stock photo matched to the name (marked illustrative), otherwise none.
-   `assetUrl` turns an uploaded asset id into its URL. */
-export function dishImage(m, assetUrl) {
-  if (m.photo_asset) {
+/* A dish's photo: the counter's own upload when there is one, otherwise the
+   owner's picture of that café's dish, or a stock photo matched to the name
+   (both marked illustrative), otherwise none. `assetUrl` turns an uploaded
+   asset id into its URL; `cafe` is the café's slug or name. */
+export function dishImage(m, assetUrl, cafe) {
+  if (m.photo_asset && !REPLACED_UPLOADS.has(m.photo_asset)) {
     const src = assetUrl(m.photo_asset);
     return imgOk(src) ? { src, alt: m.name, illustrative: false } : null;
   }
-  const p = dishPhoto(m.name);
-  return p && imgOk(p.src) ? { src: p.src, alt: `Illustrative photo: ${p.alt}`, illustrative: true } : null;
+  const p = dishPhoto(m.name, cafe);
+  return p && imgOk(p.src) ? { src: p.src, thumb: p.thumb, srcset: p.srcset, position: p.position,
+    alt: `Illustrative photo: ${p.alt}`, illustrative: true } : null;
 }
 
 /* The dish's monogram in the display face — the same treatment the
@@ -47,10 +49,11 @@ export const dishMono = (name) => {
   const words = String(name || '?').split(/\s+/).filter(Boolean);
   return (words.length > 1 ? words[0][0] + words[1][0] : words[0].slice(0, 2)).toUpperCase();
 };
-export const DishTile = (i, assetUrl) => {
-  const ph = dishImage(i, assetUrl);
+/* `sizes` is how wide the frame is drawn, for the browser's pick. */
+export const DishTile = (i, assetUrl, { cafe, sizes = '92px' } = {}) => {
+  const ph = dishImage(i, assetUrl, cafe);
   return `<div class="item-thumb${ph ? ' has-photo' : ''}"><span class="dish-mono"${ph ? ' aria-hidden="true"' : ''}>${esc(dishMono(i.name))}</span>${ph
-    ? `<img class="thumb-photo" src="${esc(ph.src)}" alt="${esc(ph.alt)}" width="84" height="84" loading="lazy" decoding="async" data-fallback>` : ''}</div>`;
+    ? `<img class="thumb-photo" ${ph.srcset ? `sizes="${esc(sizes)}" srcset="${esc(ph.srcset)}" ` : ''}src="${esc(ph.src)}" alt="${esc(ph.alt)}" width="84" height="84"${ph.position ? ` style="object-position:${ph.position}"` : ''} loading="lazy" decoding="async" data-fallback>` : ''}</div>`;
 };
 
 /* The café's own photograph in a frame of aspect `slot`, over its tint and

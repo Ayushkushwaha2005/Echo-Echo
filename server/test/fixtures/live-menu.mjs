@@ -27,3 +27,6 @@ export const LIVE_MENU = [
   ["Chilly Paneer Hot Dog", true], ["Pasta Bun Hot Dog", true], ["Batata Vada Sandwich", true], ["Cheese Salad Sandwich", true],
   ["Chicken Afghani Spread Sandwich", false], ["Chicken Ham n Cheese Sandwich", false], ["Chicken Keema Rice Bowl", false], ["Rajma Masala Rice Bowl", true],
 ];
+
+/* The same dishes with their café's slug: the first 67 are Chai Garam's. */
+export const LIVE_MENU_BY_CAFE = LIVE_MENU.map(([name, veg], i) => [i < 67 ? 'chai-garam' : 'tulips', name, veg]);
